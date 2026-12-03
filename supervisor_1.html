@@ -139,7 +139,7 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
     <h1>Gerenciamento de Produção</h1>
     <span class="badge-sup">SUPERVISOR</span>
     <span id="autoSyncInfo" style="font-size:11px;color:#5a9;margin-left:6px;white-space:nowrap;cursor:help;"></span>
-    <span style="font-size:9px;color:#888;margin-left:4px;">v124</span>
+    <span style="font-size:9px;color:#888;margin-left:4px;">v125</span>
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
     <span style="font-size:12px;color:#888;">📅</span>
@@ -5920,7 +5920,7 @@ function renderGDMensal(cont){
   cont.innerHTML=h;
 }
 // ═══════════════ N2 ═══════════════
-let _gdN2Acoes=null, _gdN2Mes=null;
+let _gdN2Acoes=null, _gdN2Mes=null, _gdN2Ano=null;
 function _gdMonthEntries(mesKey){return (_gd.entries||[]).filter(e=>e&&e.data&&e.data.slice(0,7)===mesKey);}
 function _gdWeekMonSun(){const d=new Date();const day=d.getDay();const diff=d.getDate()-day+(day===0?-6:1);const mon=new Date(d.setDate(diff));return mon.toISOString().slice(0,10);}
 function _gdWeekEntries(start){const s=new Date(start+'T00:00:00'),e=new Date(s);e.setDate(e.getDate()+6);return (_gd.entries||[]).filter(e2=>{if(!e2||!e2.data)return false;const d=new Date(e2.data+'T00:00:00');return d>=s&&d<=e;});}
@@ -5970,17 +5970,24 @@ function renderGDN2(cont){
   const pcp=gdLoadPCP();
   h+='<div class="sec-title">Painéis por etapa (PCP) — a fazer · fazendo · prontos</div><div class="card gd-scope">';
   if(pcp&&pcp.pedidos){
-    const mesesPCP=Array.from(new Set((pcp.pedidos||[]).map(p=>p.mes).filter(m=>m!=null&&m>=1&&m<=12))).sort((a,b)=>a-b);
     const mesAtualN=+mesKey.split('-')[1];
-    if(_gdN2Mes===null)_gdN2Mes=mesAtualN;
     const anoAtual=+mesKey.split('-')[0];
-    const pedidosMes=(pcp.pedidos||[]).filter(p=>Number(p.mes)===Number(_gdN2Mes)&&(!p.ano||Number(p.ano)===anoAtual));
+    const anosPCP=Array.from(new Set((pcp.pedidos||[]).map(p=>p.ano).filter(a=>a!=null&&Number(a)>0).map(Number))).sort((a,b)=>a-b);
+    if(_gdN2Ano===null)_gdN2Ano=(anosPCP.includes(anoAtual)||!anosPCP.length)?anoAtual:anosPCP[anosPCP.length-1];
+    const pedAnoN2=(pcp.pedidos||[]).filter(p=>!p.ano||Number(p.ano)===Number(_gdN2Ano));
+    const mesesPCP=Array.from(new Set(pedAnoN2.map(p=>p.mes).filter(m=>m!=null&&m>=1&&m<=12))).sort((a,b)=>a-b);
+    if(_gdN2Mes===null)_gdN2Mes=mesAtualN;
+    if(mesesPCP.length&&!mesesPCP.includes(Number(_gdN2Mes)))_gdN2Mes=mesesPCP.includes(mesAtualN)?mesAtualN:mesesPCP[0];
+    const pedidosMes=pedAnoN2.filter(p=>Number(p.mes)===Number(_gdN2Mes));
     const byEnvio=(a,b)=>(pcpDateToNum(a.p.dataEnvio)||0)-(pcpDateToNum(b.p.dataEnvio)||0);
     const comStatus=pedidosMes.filter(p=>pcpCat(p.status)!=='cancelado').map(p=>({p,s:gdStatusPedido(p)}));
     const aFazerL=comStatus.filter(x=>x.s.et==='afazer').sort(byEnvio);
     const fazendoL=comStatus.filter(x=>x.s.et==='fazendo').sort(byEnvio);
     const prontosL=comStatus.filter(x=>x.s.et==='pronto').sort(byEnvio);
-    h+='<div style="margin-bottom:10px;"><label style="font-size:12px;font-weight:600;color:#666;">Mês: </label><select onchange="_gdN2Mes=+this.value;renderGD()" style="padding:6px 10px;border:1px solid #ddd;border-radius:8px;">'+mesesPCP.map(m=>'<option value="'+m+'"'+(m===_gdN2Mes?' selected':'')+'>'+(MESES[m-1]||'Mês '+m)+(m===mesAtualN?' (atual)':'')+'</option>').join('')+'</select></div>';
+    h+='<div style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">';
+    if(anosPCP.length)h+='<span><label style="font-size:12px;font-weight:600;color:#666;">Ano: </label><select onchange="_gdN2Ano=+this.value;_gdN2Mes=null;renderGD()" style="padding:6px 10px;border:1px solid #ddd;border-radius:8px;">'+anosPCP.map(a=>'<option value="'+a+'"'+(a===Number(_gdN2Ano)?' selected':'')+'>'+a+(a===anoAtual?' (atual)':'')+'</option>').join('')+'</select></span>';
+    h+='<span><label style="font-size:12px;font-weight:600;color:#666;">Mês: </label><select onchange="_gdN2Mes=+this.value;renderGD()" style="padding:6px 10px;border:1px solid #ddd;border-radius:8px;">'+mesesPCP.map(m=>'<option value="'+m+'"'+(m===_gdN2Mes?' selected':'')+'>'+(MESES[m-1]||'Mês '+m)+((m===mesAtualN&&Number(_gdN2Ano)===anoAtual)?' (atual)':'')+'</option>').join('')+'</select></span>';
+    h+='</div>';
     h+='<div style="display:flex;gap:10px;align-items:flex-start;">'+_gdPcpColuna('A fazer','#666','#f5f5f5',aFazerL)+_gdPcpColuna('Fazendo','#2563eb','#eef2ff',fazendoL)+_gdPcpColuna('Prontos','#1D9E75','#e9f7f1',prontosL)+'</div>';
     h+='<div style="font-size:11px;color:#888;margin-top:8px;">● = posição real na linha (cruzado com os apontamentos por OP/chicote): <b style="color:#b45309;">Chapa</b> · <b style="color:#2563eb;">Montagem elétrica</b> · <b style="color:#15803d;">Montagem final/Concluído = pronto</b>. Sem o ●, é o status da planilha do PCP.</div>';
   }else{
@@ -6065,7 +6072,7 @@ function gdN2Apresentar(){
   document.body.appendChild(ov);
 }
 // ═══════════════ PCP ═══════════════
-let _gdPcpMes='todos';
+let _gdPcpMes='todos', _gdPcpAno='todos';
 function renderGDPcp(cont){
   const pcp=gdLoadPCP();
   const catColor=cat=>(cat==='concluido'||cat==='final')?'#1D9E75':cat==='montagem'?'#2563eb':cat==='producao'?'#7c3aed':cat==='cancelado'?'#A32D2D':cat==='aguardando'?'#999':'#BA7517';
@@ -6073,8 +6080,11 @@ function renderGDPcp(cont){
     cont.innerHTML='<div class="card gd-scope"><h3>📦 PCP — Painéis</h3><div style="font-size:13px;color:#666;margin-bottom:12px;">Carregue a planilha .xlsx do PCP. Os números aparecem aqui e passam a sugerir a meta e o backlog no registro diário. Fica sincronizado no Firebase.</div><div id="gdPcpErr" style="color:#A32D2D;font-size:13px;margin-bottom:8px;"></div><label class="btn" style="cursor:pointer;">📤 Carregar planilha do PCP<input type="file" accept=".xlsx,.xls" onchange="gdCarregarPCP(this)" style="display:none;"/></label><div id="gdPcpStatus" style="font-size:13px;margin-top:8px;color:#666;"></div></div>';
     return;
   }
-  const mesesDisp=Array.from(new Set((pcp.pedidos||[]).map(p=>p.mes).filter(m=>m!=null&&m>=1&&m<=12))).sort((a,b)=>a-b);
-  const pcpFil=_gdPcpMes==='todos'?pcp:{...pcp,pedidos:(pcp.pedidos||[]).filter(p=>Number(p.mes)===Number(_gdPcpMes))};
+  const anosDisp=Array.from(new Set((pcp.pedidos||[]).map(p=>p.ano).filter(a=>a!=null&&Number(a)>0).map(Number))).sort((a,b)=>a-b);
+  const pedAnoP=_gdPcpAno==='todos'?(pcp.pedidos||[]):(pcp.pedidos||[]).filter(p=>Number(p.ano)===Number(_gdPcpAno));
+  const mesesDisp=Array.from(new Set(pedAnoP.map(p=>p.mes).filter(m=>m!=null&&m>=1&&m<=12))).sort((a,b)=>a-b);
+  const pcpFil=_gdPcpMes==='todos'?{...pcp,pedidos:pedAnoP}:{...pcp,pedidos:pedAnoP.filter(p=>Number(p.mes)===Number(_gdPcpMes))};
+  const escAnoP=_gdPcpAno==='todos'?'todos os anos':('ano '+_gdPcpAno);
   const a=pcpAgg(pcpFil);
   const kpi=(l,v)=>'<div class="kpi"><div class="kpi-label">'+l+'</div><div class="kpi-value">'+(v||'0')+'</div></div>';
   const bar=(label,val,max,color)=>'<div style="margin-bottom:9px;"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;gap:8px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+_gdEsc(label)+'</span><span style="font-weight:600;flex-shrink:0;">'+val+'</span></div><div style="height:8px;background:#f0f0f0;border-radius:4px;overflow:hidden;"><div style="height:100%;width:'+(max>0?Math.max(3,Math.round(val/max*100)):0)+'%;background:'+(color||'#2563eb')+';border-radius:4px;"></div></div></div>';
@@ -6084,11 +6094,14 @@ function renderGDPcp(cont){
   const dt=pcp.carregadoEm?new Date(pcp.carregadoEm):null;
   let h='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><div><h3 style="margin:0;">📦 PCP — Painéis</h3><div style="font-size:11px;color:#999;margin-top:4px;">'+(pcp.arquivo?_gdEsc(pcp.arquivo)+' · ':'')+'carregado em '+(dt&&!isNaN(dt)?dt.toLocaleString('pt-BR'):'—')+'</div></div><label class="btn" style="cursor:pointer;">↻ Substituir<input type="file" accept=".xlsx,.xls" onchange="gdCarregarPCP(this)" style="display:none;"/></label></div>';
   h+='<div id="gdPcpStatus" style="font-size:13px;margin:4px 0;color:#15803d;"></div>';
-  if(mesesDisp.length)h+='<div style="margin:10px 0;"><label style="font-size:12px;font-weight:600;color:#666;">Filtrar por mês: </label><select onchange="_gdPcpMes=this.value;renderGD()" style="padding:6px 10px;border:1px solid #ddd;border-radius:8px;"><option value="todos"'+(_gdPcpMes==='todos'?' selected':'')+'>Todos os meses</option>'+mesesDisp.map(m=>'<option value="'+m+'"'+(String(_gdPcpMes)===String(m)?' selected':'')+'>'+(MESES[m-1]||'Mês '+m)+'</option>').join('')+'</select></div>';
+  h+='<div style="margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">';
+  if(anosDisp.length)h+='<span><label style="font-size:12px;font-weight:600;color:#666;">Ano: </label><select onchange="_gdPcpAno=this.value;_gdPcpMes=\'todos\';renderGD()" style="padding:6px 10px;border:1px solid #ddd;border-radius:8px;"><option value="todos"'+(_gdPcpAno==='todos'?' selected':'')+'>Todos os anos</option>'+anosDisp.map(a=>'<option value="'+a+'"'+(String(_gdPcpAno)===String(a)?' selected':'')+'>'+a+'</option>').join('')+'</select></span>';
+  if(mesesDisp.length)h+='<span><label style="font-size:12px;font-weight:600;color:#666;">Filtrar por mês: </label><select onchange="_gdPcpMes=this.value;renderGD()" style="padding:6px 10px;border:1px solid #ddd;border-radius:8px;"><option value="todos"'+(_gdPcpMes==='todos'?' selected':'')+'>Todos os meses</option>'+mesesDisp.map(m=>'<option value="'+m+'"'+(String(_gdPcpMes)===String(m)?' selected':'')+'>'+(MESES[m-1]||'Mês '+m)+'</option>').join('')+'</select></span>';
+  h+='</div>';
   h+='<div class="kpi-grid" style="margin-top:12px;">'+kpi('Total painéis',a.total)+kpi('Aguardando',a.aguardando)+kpi('Montagem elétrica',a.montagem)+kpi('Em produção',a.producao)+kpi('Montagem final',a.final)+kpi('Concluídos',a.concluido)+kpi('Cancelados',a.cancelado)+'</div>';
   h+='<div class="sec-title" style="margin-top:16px;">Distribuição por status</div><div class="card gd-scope">'+statusEntries.map(([s,v])=>bar(s+' ('+(pcpCatLabel[pcpCat(s)]||'')+')',v,statusMax,catColor(pcpCat(s)))).join('')+'</div>';
   h+='<div class="sec-title">Painéis por grupo</div><div class="card gd-scope">'+(grupoEntries.length?grupoEntries.map(([g,v])=>bar(g,v,grupoMax,'#2563eb')).join(''):'<div style="font-size:12px;color:#aaa;">Sem grupos.</div>')+'</div>';
-  if(_gdPcpMes==='todos'&&mesEntries.length)h+='<div class="sec-title">Painéis por mês</div><div class="card gd-scope">'+mesEntries.map(([m,v])=>bar(MESES[m-1]||'Mês '+m,v,mesMax,'#1D9E75')).join('')+'</div>';
+  if(_gdPcpMes==='todos'&&mesEntries.length)h+='<div class="sec-title">Painéis por mês · '+escAnoP+'</div><div class="card gd-scope">'+(_gdPcpAno==='todos'&&anosDisp.length>1?'<div style="font-size:11px;color:#BA7517;margin-bottom:8px;">⚠ Com "Todos os anos" ('+anosDisp.join('/')+'), os meses estão somados — selecione um ano para separar.</div>':'')+mesEntries.map(([m,v])=>bar(MESES[m-1]||'Mês '+m,v,mesMax,'#1D9E75')).join('')+'</div>';
   h+='<div style="font-size:11px;color:#999;text-align:center;margin-top:8px;">Totais não incluem cancelados (exceto o KPI "Cancelados").</div>';
   cont.innerHTML=h;
 }

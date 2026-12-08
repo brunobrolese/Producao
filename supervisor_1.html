@@ -139,7 +139,7 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
     <h1>Gerenciamento de Produção</h1>
     <span class="badge-sup">SUPERVISOR</span>
     <span id="autoSyncInfo" style="font-size:11px;color:#5a9;margin-left:6px;white-space:nowrap;cursor:help;"></span>
-    <span style="font-size:9px;color:#888;margin-left:4px;">v125</span>
+    <span style="font-size:9px;color:#888;margin-left:4px;">v127</span>
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
     <span style="font-size:12px;color:#888;">📅</span>
@@ -203,6 +203,7 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
     <button onclick="nav('rel',this)">📄 Relatório</button>
     <button onclick="nav('obs',this)">📝 Observações</button>
     <button onclick="nav('ana',this)">🔎 Análise de Erros</button>
+    <button onclick="nav('obs',this)">📝 Observações</button>
     <button onclick="nav('analise',this)">📈 Análise do Mês</button>
     <button onclick="nav('pedidos',this)">📦 Pedidos</button>
     <button onclick="nav('gd',this)">📋 GD Diário</button>
@@ -512,8 +513,10 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
           <div style="min-width:180px;"><label>Período</label><select id="ctMes" onchange="_ctMes=this.value;renderControleTempo()" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;"></select></div>
           <div style="min-width:150px;"><label>Setor</label><select id="ctSetor" onchange="_ctSetor=this.value;renderControleTempo()" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;"><option value="">Chapa + Elétrica</option><option value="chapa">Só Chapa</option><option value="eletrica">Só Elétrica</option></select></div>
           <div style="min-width:140px;"><label>Tolerância (%)</label><input id="ctTol" type="number" min="0" value="10" oninput="_ctTol=this.value;renderControleTempo()" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;box-sizing:border-box;"/></div>
+          <div style="min-width:220px;"><label>Ajuste global do tempo-padrão (%)</label><input id="ctFator" type="number" step="1" value="0" onchange="aplicarFatorTempo(this.value)" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;box-sizing:border-box;"/></div>
         </div>
         <div style="font-size:11px;color:#999;margin-top:6px;">Tolerância 10% = só conta como atraso quem passou mais de 10% do tempo previsto.</div>
+        <div style="font-size:11px;color:#999;margin-top:2px;">Ajuste global = aumenta (ou reduz) o tempo-padrão de <strong>todos os painéis</strong> por esse %. Ex.: 15 deixa todos os tempos 15% maiores. Vale em todas as telas (atrasos, capacidade, previsão). Coloque <strong>0</strong> para remover.</div>
       </div>
       <div id="ct-cont"></div>
     </div>
@@ -588,6 +591,19 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
     </div>
 
     <!-- ANÁLISE DE ERROS -->
+    <div id="page-obs" class="page">
+      <div style="font-size:13px;color:#666;margin-bottom:12px;">Todas as <strong>observações que os colaboradores escreveram</strong> nos apontamentos, num só lugar. Filtre por período, colaborador e tipo, ou busque por palavra.</div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="frow" style="gap:10px;flex-wrap:wrap;align-items:flex-end;">
+          <div style="min-width:160px;"><label>Período</label><select id="obsMes" onchange="_obsMes=this.value;renderObservacoes()" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;"></select></div>
+          <div style="min-width:160px;"><label>Colaborador</label><select id="obsColab" onchange="_obsColab=this.value;renderObservacoes()" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;"></select></div>
+          <div style="min-width:150px;"><label>Tipo</label><select id="obsTipo" onchange="_obsTipo=this.value;renderObservacoes()" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;"><option value="">Todos os tipos</option><option value="geral">📝 Geral</option><option value="erro">⚠ Erro</option><option value="itens">📦 Itens faltando</option><option value="projeto">📐 Erro de projeto</option><option value="retrabalho">🔧 Retrabalho</option><option value="mf">🔍 Montagem final</option></select></div>
+          <div style="min-width:180px;flex:1;"><label>Buscar</label><input id="obsBusca" type="text" placeholder="palavra na observação, OP, modelo..." oninput="_obsBusca=this.value;renderObservacoes()" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;box-sizing:border-box;"/></div>
+        </div>
+      </div>
+      <div id="obs-cont"></div>
+    </div>
+
     <div id="page-ana" class="page">
       <div style="font-size:13px;color:#666;margin-bottom:14px;">Análise mensal dos erros por categoria, com plano de ação para corrigi-los.</div>
       <div class="frow" style="max-width:560px;margin-bottom:16px;gap:10px;">
@@ -1414,6 +1430,7 @@ function nav(id,btn){
   if(id==='rel')popularRelColab();
   if(id==='obs')renderObservacoes();
   if(id==='ana')popularAnaMeses();
+  if(id==='obs')renderObservacoes();
   if(id==='analise'){popularAnaliseMeses();renderAnaliseMes();}
   if(id==='pedidos')renderPedidos();
   if(id==='gd'){gdLoad().then(renderGD);}
@@ -1875,9 +1892,14 @@ async function addModelo(){
 function tempoModeloSetor(m,setor){
   // retorna o tempo previsto do modelo para o setor (com fallback p/ dados antigos)
   if(!m)return 0;
-  if(setor==='chapa')return m.tempoChapa||0;
-  if(setor==='eletrica')return (m.tempoEletrica!=null?m.tempoEletrica:m.tempoPrevisto)||0;
-  return 0;
+  let base=0;
+  if(setor==='chapa')base=m.tempoChapa||0;
+  else if(setor==='eletrica')base=(m.tempoEletrica!=null?m.tempoEletrica:m.tempoPrevisto)||0;
+  if(!base||base<=0)return 0;
+  // ajuste global do tempo-padrão (%) — aplicado em todos os cálculos; 0 = sem ajuste
+  const fp=(typeof S!=='undefined'&&S&&Number(S.fatorTempoPct))||0;
+  const f=1+((isFinite(fp)?fp:0)/100);
+  return Math.round(base*f);
 }
 // ══════════ AJUSTE DE TEMPOS (cluster rápido da produção real) ══════════
 // Usa a METADE MAIS RÁPIDA dos tempos reais (os menores) em vez da média de todos.
@@ -4143,8 +4165,84 @@ function copiarResumoAnalise(){
 // ── CONTROLE DE TEMPO DOS COLABORADORES ──
 let _ctMes='',_ctSetor='',_ctTol='10',_ctOpen=new Set();
 function toggleCt(id){ if(_ctOpen.has(id))_ctOpen.delete(id); else _ctOpen.add(id); renderControleTempo(); }
+// ── OBSERVAÇÕES DOS COLABORADORES (feed único, filtrável) ──
+let _obsMes='',_obsColab='',_obsTipo='',_obsBusca='';
+function _obsColetar(){
+  const out=[];
+  const modeloCod=a=>{const m=(S.modelos||[]).find(x=>x&&x.id===a.modeloId);return m?(m.codigo||''):(a.modeloLabel||'');};
+  const colabNome=a=>{const c=(S.colaboradores||[]).find(x=>x&&x.id===a.colabId);return c?c.nome:'';};
+  (S.apontamentos||[]).forEach(a=>{
+    if(!a||a.tipoRegistro==='sem_chapa')return;
+    const base={op:a.opNum||'—',modelo:modeloCod(a),colab:colabNome(a),setor:(a.setor==='geral'?'eletrica':a.setor)||'',dataRef:dataLocalStr(a.fim||a.inicio||'')};
+    (a.observacoes||[]).forEach(o=>{const t=((o&&o.texto)||'').trim();if(t)out.push(Object.assign({},base,{tipo:'geral',texto:t,data:dataLocalStr(o.hora)||base.dataRef}));});
+    if(((a.obsErro||'').trim())||(a.erros&&a.erros.length)){const tags=(a.erros||[]).map(x=>typeof x==='string'?x:((x&&(x.descricao||x.texto))||'')).filter(Boolean);const t=[(a.obsErro||'').trim(),tags.length?('['+tags.join(', ')+']'):''].filter(Boolean).join(' ');if(t)out.push(Object.assign({},base,{tipo:'erro',texto:t,data:base.dataRef}));}
+    if((a.obsItensFaltando||'').trim())out.push(Object.assign({},base,{tipo:'itens',texto:a.obsItensFaltando.trim(),data:base.dataRef}));
+    if((a.obsErroProjeto||'').trim())out.push(Object.assign({},base,{tipo:'projeto',texto:a.obsErroProjeto.trim(),data:base.dataRef}));
+    if(a.retrabalho&&(a.retrabalho.obs||'').trim())out.push(Object.assign({},base,{tipo:'retrabalho',texto:a.retrabalho.obs.trim(),data:base.dataRef}));
+    if(a.mf&&(a.mf.obs||'').trim())out.push(Object.assign({},base,{tipo:'mf',texto:a.mf.obs.trim(),data:(a.mf.fim?dataLocalStr(a.mf.fim):base.dataRef)}));
+  });
+  return out;
+}
+function renderObservacoes(){
+  const cont=document.getElementById('obs-cont'); if(!cont)return;
+  const esc=s=>_gdEsc(s);
+  const all=_obsColetar();
+  const selM=document.getElementById('obsMes');
+  if(selM){const set=new Set();all.forEach(o=>{if(o.data&&o.data.length>=7)set.add(o.data.slice(0,7));});const meses=Array.from(set).sort().reverse();if(_obsMes&&!meses.includes(_obsMes))_obsMes='';selM.innerHTML='<option value="">Tudo</option>'+meses.map(m=>'<option value="'+m+'"'+(m===_obsMes?' selected':'')+'>'+_nomeMes(m)+'</option>').join('');}
+  const selC=document.getElementById('obsColab');
+  if(selC){const set=new Set();all.forEach(o=>{if(o.colab)set.add(o.colab);});const nomes=Array.from(set).sort();if(_obsColab&&!nomes.includes(_obsColab))_obsColab='';selC.innerHTML='<option value="">Todos</option>'+nomes.map(n=>'<option value="'+esc(n)+'"'+(n===_obsColab?' selected':'')+'>'+esc(n)+'</option>').join('');}
+  const TIPO={
+    geral:{ic:'📝',lbl:'Geral',cor:'#2563eb',bg:'#eef4ff',bd:'#cfe0ff'},
+    erro:{ic:'⚠',lbl:'Erro',cor:'#b91c1c',bg:'#fef2f2',bd:'#f3d0d0'},
+    itens:{ic:'📦',lbl:'Itens faltando',cor:'#b45309',bg:'#fff7ed',bd:'#f3dcc0'},
+    projeto:{ic:'📐',lbl:'Erro de projeto',cor:'#7c3aed',bg:'#f5f0ff',bd:'#e0d4fb'},
+    retrabalho:{ic:'🔧',lbl:'Retrabalho',cor:'#b91c1c',bg:'#fef2f2',bd:'#f3d0d0'},
+    mf:{ic:'🔍',lbl:'Montagem final',cor:'#0d9488',bg:'#effbf8',bd:'#c9ece5'}
+  };
+  if(!all.length){cont.innerHTML='<div class="card"><p class="empty" style="padding:16px 4px;">Nenhuma observação registrada pelos colaboradores ainda.</p></div>';return;}
+  const q=(_obsBusca||'').trim().toLowerCase();
+  let lista=all.filter(o=>{
+    if(_obsMes&&(o.data||'').slice(0,7)!==_obsMes)return false;
+    if(_obsColab&&o.colab!==_obsColab)return false;
+    if(_obsTipo&&o.tipo!==_obsTipo)return false;
+    if(q){const hay=(o.texto+' '+o.op+' '+o.modelo+' '+o.colab).toLowerCase();if(hay.indexOf(q)<0)return false;}
+    return true;
+  });
+  lista.sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+  const porTipo={};lista.forEach(o=>porTipo[o.tipo]=(porTipo[o.tipo]||0)+1);
+  let h='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">';
+  h+='<span style="font-size:13px;color:#555;font-weight:800;">'+lista.length+' observação'+(lista.length===1?'':'ões')+'</span>';
+  Object.keys(TIPO).forEach(k=>{if(porTipo[k])h+='<span style="font-size:12px;background:'+TIPO[k].bg+';border:1px solid '+TIPO[k].bd+';color:'+TIPO[k].cor+';border-radius:99px;padding:2px 9px;">'+TIPO[k].ic+' '+porTipo[k]+'</span>';});
+  h+='</div>';
+  if(!lista.length){h+='<div class="card"><p class="empty" style="padding:12px 4px;">Nenhuma observação com esses filtros.</p></div>';cont.innerHTML=h;return;}
+  const dm=d=>d&&d.length>=10?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):(d||'');
+  const setorLbl=s=>s==='chapa'?'🔧 Chapa':s==='eletrica'?'⚡ Elétrica':s==='mf'?'🔍 M.Final':(s||'');
+  lista.slice(0,400).forEach(o=>{const t=TIPO[o.tipo]||TIPO.geral;
+    h+='<div style="background:#fff;border:1px solid #eceef1;border-left:3px solid '+t.cor+';border-radius:10px;padding:10px 12px;margin-bottom:8px;">'
+      +'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">'
+      +'<span style="font-size:11px;font-weight:700;background:'+t.bg+';border:1px solid '+t.bd+';color:'+t.cor+';border-radius:99px;padding:1px 8px;">'+t.ic+' '+t.lbl+'</span>'
+      +'<span style="font-size:11px;color:#9aa0a6;">'+dm(o.data)+'</span></div>'
+      +'<div style="font-size:14px;color:#222;line-height:1.5;white-space:pre-wrap;">'+esc(o.texto)+'</div>'
+      +'<div style="font-size:11px;color:#8a8f98;margin-top:5px;">OP <strong>'+esc(o.op)+'</strong>'+(o.modelo?' · '+esc(o.modelo):'')+(o.colab?' · 👤 '+esc(o.colab):'')+(o.setor?' · '+setorLbl(o.setor):'')+'</div>'
+      +'</div>';
+  });
+  if(lista.length>400)h+='<div style="font-size:12px;color:#999;padding:6px;">Mostrando as 400 mais recentes de '+lista.length+'. Use os filtros para refinar.</div>';
+  cont.innerHTML=h;
+}
+function aplicarFatorTempo(v){
+  let n=Number(v); if(!isFinite(n))n=0;
+  if(typeof S==='undefined'||!S)return;
+  S.fatorTempoPct=n;
+  try{save();}catch(e){}
+  try{renderControleTempo();}catch(e){}
+  try{if(currentPage==='previsao')renderPrevisao();}catch(e){}
+  try{if(currentPage==='central')renderCentral();}catch(e){}
+  try{if(currentPage==='oper')renderOperadores();}catch(e){}
+  if(typeof toast==='function')toast(n?('Tempo-padrão ajustado em '+(n>0?'+':'')+n+'%'):'Ajuste de tempo removido');
+}
 function renderControleTempo(){
   const cont=document.getElementById('ct-cont'); if(!cont)return;
+  const fIn=document.getElementById('ctFator'); if(fIn&&document.activeElement!==fIn)fIn.value=(S&&S.fatorTempoPct)||0;
   const selM=document.getElementById('ctMes');
   if(selM){const set=new Set();(S.apontamentos||[]).forEach(a=>{if(a&&a.fim&&a.tipoRegistro!=='sem_chapa'){const m=mesLocalStr(a.fim);if(m)set.add(m);}});const meses=Array.from(set).sort().reverse();if(_ctMes&&!meses.includes(_ctMes))_ctMes='';selM.innerHTML='<option value="">Acumulado (tudo)</option>'+meses.map(m=>'<option value="'+m+'"'+(m===_ctMes?' selected':'')+'>'+_nomeMes(m)+'</option>').join('');}
   const tol=Math.max(0,Number(_ctTol)||0)/100;
@@ -4172,7 +4270,8 @@ function renderControleTempo(){
   const corPct=p=>p>=90?'#15803d':p>=70?'#d97706':'#dc2626';
   const dm=iso=>{const s=iso||'';return s?s.slice(8,10)+'/'+s.slice(5,7):'';};
   const setorLbl=s=>s==='chapa'?'🔧 Chapa':'⚡ Elétrica';
-  let h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px;">'
+  let h=((S&&S.fatorTempoPct)?'<div style="background:#eef6ff;border:1px solid #bcdcff;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:#1e4e8c;">⚙ Tempo-padrão com ajuste global de <strong>'+(S.fatorTempoPct>0?'+':'')+S.fatorTempoPct+'%</strong> — todos os cálculos usam o tempo já ajustado. Coloque 0 para remover.</div>':'')
+    +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px;">'
     +'<div class="card" style="margin:0;"><div style="font-size:12px;color:#888;font-weight:600;">Painéis avaliados</div><div style="font-size:30px;font-weight:800;">'+totP+'</div><div style="font-size:12px;color:#888;">com tempo previsto</div></div>'
     +'<div class="card" style="margin:0;"><div style="font-size:12px;color:#888;font-weight:600;">Acima do tempo</div><div style="font-size:30px;font-weight:800;color:'+(totA?'#dc2626':'#15803d')+';">'+totA+'</div><div style="font-size:12px;color:#888;">passaram do previsto</div></div>'
     +'<div class="card" style="margin:0;"><div style="font-size:12px;color:#888;font-weight:600;">No prazo</div><div style="font-size:30px;font-weight:800;color:'+corPct(pctPrazo)+';">'+pctPrazo+'%</div></div>'

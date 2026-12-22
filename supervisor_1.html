@@ -143,7 +143,7 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
     <h1>Gerenciamento de Produção</h1>
     <span class="badge-sup">SUPERVISOR</span>
     <span id="autoSyncInfo" style="font-size:11px;color:#5a9;margin-left:6px;white-space:nowrap;cursor:help;"></span>
-    <span style="font-size:9px;color:#888;margin-left:4px;">v132</span>
+    <span style="font-size:9px;color:#888;margin-left:4px;">v133</span>
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
     <span style="font-size:12px;color:#888;">📅</span>
@@ -211,28 +211,17 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
     <div id="page-dash" class="page active">
       <!-- abas dos setores -->
       <div style="display:flex;gap:0;margin-bottom:16px;border-bottom:2px solid #e5e5e5;">
-        <button id="dash-tab-mf" onclick="switchDashTab('mf')" style="padding:10px 20px;border:none;background:none;font-size:13px;font-weight:700;color:#1D9E75;border-bottom:2px solid #1D9E75;margin-bottom:-2px;cursor:pointer;">✅ Montagem Final</button>
-        <button id="dash-tab-chapa" onclick="switchDashTab('chapa')" style="padding:10px 20px;border:none;background:none;font-size:13px;font-weight:600;color:#888;cursor:pointer;">🔧 Chapa</button>
         <button id="dash-tab-eletrica" onclick="switchDashTab('eletrica')" style="padding:10px 20px;border:none;background:none;font-size:13px;font-weight:600;color:#888;cursor:pointer;">⚡ Elétrica</button>
+        <button id="dash-tab-chapa" onclick="switchDashTab('chapa')" style="padding:10px 20px;border:none;background:none;font-size:13px;font-weight:600;color:#888;cursor:pointer;">🔧 Chapa</button>
+        <button id="dash-tab-inc" onclick="switchDashTab('inc')" style="padding:10px 20px;border:none;background:none;font-size:13px;font-weight:600;color:#888;cursor:pointer;">⚠ Incompletos</button>
       </div>
 
-      <!-- MF (gol) -->
-      <div id="dash-content-mf">
-        <div class="metrics" id="m-dash-mf"></div>
-        <div style="display:grid;grid-template-columns:1fr;gap:12px;">
-          <div class="card">
-            <h3>📈 Quadros aprovados por dia — últimos 14 dias</h3>
-            <div style="position:relative;height:160px;"><canvas id="cTrendDia"></canvas></div>
-          </div>
-          <div class="card">
-            <h3>📅 Quadros aprovados por mês — últimos 12 meses</h3>
-            <div style="position:relative;height:160px;"><canvas id="cTrendMes"></canvas></div>
-          </div>
-          <div class="card">
-            <h3>📊 Quadros aprovados por semana — últimas 8 semanas</h3>
-            <div style="position:relative;height:160px;"><canvas id="cTrendSemana"></canvas></div>
-          </div>
-        </div>
+      <!-- INCOMPLETOS (faltou componente na elétrica) -->
+      <div id="dash-content-inc" style="display:none;">
+        <div class="metrics" id="m-dash-inc"></div>
+        <div class="card"><h3>⚠ Incompletos em aberto</h3><div id="dash-inc-abertos"></div></div>
+        <div class="card"><h3>🔧 Retrabalho de incompletos por operador</h3><div id="dash-inc-oper"></div></div>
+        <div class="card"><h3>✅ Incompletos finalizados</h3><div id="dash-inc-fin"></div></div>
       </div>
 
       <!-- CHAPA -->
@@ -295,9 +284,9 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
           </h3>
           <div id="dash-live-eletrica"></div>
         </div>
-        <div class="card" style="border-top:3px solid #1D9E75;">
+        <div class="card" style="border-top:3px solid #ea580c;">
           <h3 style="display:flex;align-items:center;justify-content:space-between;">
-            <span>🔍 Montagem Final</span>
+            <span>⚠ Incompletos</span>
             <span id="liveCountMF" style="font-size:11px;font-weight:400;color:#888;"></span>
           </h3>
           <div id="dash-live-mf"></div>
@@ -366,25 +355,6 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
     </div>
 
     <div id="page-col" class="page">
-      <div class="card" style="border-left:4px solid #7c3aed;">
-        <h3>🔍 Responsáveis pela Montagem Final</h3>
-        <p style="font-size:13px;color:#888;margin-bottom:12px;">Selecione até 2 colaboradores responsáveis pela inspeção. Ambos verão todos os quadros pendentes.</p>
-        <div class="frow">
-          <div>
-            <label>1º Responsável</label>
-            <select id="mfResponsavel1Sel" onchange="salvarMfResponsaveis()">
-              <option value="">— Nenhum —</option>
-            </select>
-          </div>
-          <div>
-            <label>2º Responsável</label>
-            <select id="mfResponsavel2Sel" onchange="salvarMfResponsaveis()">
-              <option value="">— Nenhum —</option>
-            </select>
-          </div>
-        </div>
-        <div id="mfResponsavelInfo" style="margin-top:10px;font-size:13px;color:#7c3aed;font-weight:500;"></div>
-      </div>
       <div class="card"><h3>➕ Adicionar colaborador</h3>
         <div class="frow">
           <div><label>Nome</label><input id="cNome" placeholder="Nome completo"/></div>
@@ -792,6 +762,8 @@ function _semanasRange(temFiltro){
   }
   return semanas;
 }
+// minutos de retrabalho de um quadro INCOMPLETO (tempo de finalização quando o componente chega)
+function _minRetrabInc(a){const r=a&&a.incompleto&&a.incompleto.retrabalho;if(!r||!r.inicio)return 0;if(r.fim&&r.min!=null)return Number(r.min)||0;const i=new Date(r.inicio).getTime(),f=r.fim?new Date(r.fim).getTime():Date.now();return (isNaN(i)||isNaN(f)||f<=i)?0:Math.round((f-i)/60000);}
 function estaPausado(apt){
   if(!apt||apt.fim)return false;
   const p=apt.pausas||[];
@@ -823,6 +795,18 @@ async function load(){
           if(ids.some(c=>c.id===a.colabId))return;                 // já casa de forma estrita
           const alvo=ids.find(c=>String(c.id)===String(a.colabId));
           if(alvo){a.colabId=alvo.id;a._ts=Date.now();repaired=true;}
+        });
+      }catch(e){}
+      // MIGRAÇÃO (v133): a etapa de Montagem Final deixou de existir — elétrica concluída = quadro pronto.
+      // Quem aguardava inspeção vira concluído; quem estava marcado "incompleto" na MF vai para a lista de incompletos.
+      // O histórico da MF (a.mf) fica guardado, só não é mais usado.
+      try{
+        (S.apontamentos||[]).forEach(a=>{
+          if(!a||a.etapa!=='montagem_final')return;
+          if(a.mf&&a.mf.resultado){a.etapa='concluido';}
+          else if(a.mf&&a.mf.incompleto){a.etapa='incompleto';a.incompleto={obs:a.mf.obsIncompleto||'',em:a.mf.marcadoIncompletoEm||a.fim,por:a.colabId,retrabalho:null,migradoDaMF:true};}
+          else{a.etapa='concluido';if(a.mf)a.mf.migradoSemInspecao=true;}
+          a._ts=Date.now();repaired=true;
         });
       }catch(e){}
     }
@@ -1382,7 +1366,7 @@ function nav(id,btn){
   if(id==='apt'){load().then(renderApt);}
   if(id==='cfg'){renderThemeGrid();popularExpediente();renderReprovadosInfo();}
   if(id==='mod'){load().then(renderModelos);}
-  if(id==='col'){load().then(()=>{renderColabs();popularSeletorMF();});}
+  if(id==='col'){load().then(renderColabs);}
   if(id==='mes')renderMes();
   if(id==='previsao')renderPrevisao();
   if(id==='firstpass')renderFpTabs();
@@ -1625,7 +1609,8 @@ function aptDiaSet(v){ if(v)_aptDia=v; const inp=document.getElementById('aptDia
 function aptDiaShift(n){ if(!_aptDia)_aptDia=td(); const d=new Date(_aptDia+'T12:00:00'); if(!isNaN(d)){d.setDate(d.getDate()+n);_aptDia=dataLocalStr(d);} const inp=document.getElementById('aptDiaInput'); if(inp)inp.value=_aptDia; renderAptDia(); }
 function _aptSit(a){
   if(!a.fim)return estaPausado(a)?{t:'⏸ pausado',c:'#b45309',bg:'#fffbeb'}:{t:'▶ em andamento',c:'#15803d',bg:'#f0fdf4'};
-  if(a.etapa==='concluido'||(a.mf&&a.mf.resultado==='aprovado'))return {t:'✓ concluído',c:'#15803d',bg:'#e9f7f1'};
+  if(a.etapa==='incompleto'){const r=a.incompleto&&a.incompleto.retrabalho;return (r&&r.inicio&&!r.fim)?{t:'🔧 finalizando incompleto',c:'#c2410c',bg:'#fff7ed'}:{t:'⚠ incompleto',c:'#c2410c',bg:'#fff7ed'};}
+  if(a.etapa==='concluido'||(a.mf&&a.mf.resultado==='aprovado'))return {t:(a.incompleto&&a.incompleto.finalizadoEm)?'✓ concluído (era incompleto)':'✓ concluído',c:'#15803d',bg:'#e9f7f1'};
   if(a.mf&&a.mf.resultado==='reprovado')return {t:'✗ reprovado',c:'#b91c1c',bg:'#fef2f2'};
   if(a.etapa==='montagem_final'||(a.mf&&a.mf.incompleto))return {t:'→ montagem final',c:'#6d28d9',bg:'#f5f3ff'};
   return {t:'✓ etapa concluída',c:'#15803d',bg:'#e9f7f1'};
@@ -1642,7 +1627,7 @@ function renderAptDia(){
   const aps=(S.apontamentos||[]).filter(a=>a&&a.tipoRegistro!=='sem_chapa');
   const chapa=aps.filter(a=>a.setor==='chapa'&&(D(a.inicio)||D(a.fim)));
   const elet=aps.filter(a=>(a.setor==='eletrica'||a.setor==='geral'||!a.setor)&&(D(a.inicio)||D(a.fim)));
-  const mf=aps.filter(a=>a.mf&&a.mf.fim&&D(a.mf.fim));
+  const incDia=aps.filter(a=>{const r=a.incompleto&&a.incompleto.retrabalho;return r&&r.inicio&&(D(r.inicio)||D(r.fim));});
   const tabela=(lista)=>{
     if(!lista.length)return '<p class="empty" style="padding:8px 2px;font-size:13px;">Nada apontado neste setor no dia.</p>';
     const rows=lista.slice().sort((a,b)=>(a.inicio||'').localeCompare(b.inicio||'')).map(a=>{
@@ -1653,26 +1638,24 @@ function renderAptDia(){
     }).join('');
     return '<div style="overflow-x:auto;"><table><thead><tr><th>OP</th><th>Modelo</th><th>Colab.</th><th>Início</th><th>Fim</th><th>Tempo</th><th>Situação</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   };
-  const tabelaMF=(lista)=>{
-    if(!lista.length)return '<p class="empty" style="padding:8px 2px;font-size:13px;">Nenhum quadro concluído na montagem final no dia.</p>';
-    const rows=lista.slice().sort((a,b)=>(a.mf.fim||'').localeCompare(b.mf.fim||'')).map(a=>{
-      const ap=a.mf.resultado==='aprovado';
-      const insp=(a.mf.inicioInspecao&&a.mf.fim)?Math.max(0,Math.round((new Date(a.mf.fim)-new Date(a.mf.inicioInspecao))/60000)):null;
-      return '<tr><td style="font-weight:700;">'+(a.opNum||'—')+'</td><td>'+modc(a)+'</td><td>'+nome(a.colabId)+'</td><td><span style="font-size:11px;font-weight:700;color:'+(ap?'#15803d':'#b91c1c')+';background:'+(ap?'#e9f7f1':'#fef2f2')+';padding:2px 8px;border-radius:99px;">'+(ap?'✓ aprovado':'✗ reprovado')+'</span></td><td style="font-weight:600;">'+(insp==null?'—':_fmtDurDia(insp))+'</td><td>'+fmtH(a.mf.fim)+'</td></tr>';
+  const tabelaInc=(lista)=>{
+    if(!lista.length)return '<p class="empty" style="padding:8px 2px;font-size:13px;">Nenhum retrabalho de incompleto no dia.</p>';
+    const rows=lista.slice().sort((a,b)=>(a.incompleto.retrabalho.inicio||'').localeCompare(b.incompleto.retrabalho.inicio||'')).map(a=>{
+      const r=a.incompleto.retrabalho;
+      return '<tr><td style="font-weight:700;">'+(a.opNum||'—')+'</td><td>'+modc(a)+'</td><td>'+nome(a.colabId)+'</td><td style="font-size:12px;">'+_gdEsc(a.incompleto.obs||'—')+'</td><td>'+fmtH(r.inicio)+'</td><td>'+(r.fim?fmtH(r.fim):'<span style="color:#c2410c;">em andamento</span>')+'</td><td style="font-weight:700;">'+_fmtDurDia(_minRetrabInc(a))+'</td></tr>';
     }).join('');
-    return '<div style="overflow-x:auto;"><table><thead><tr><th>OP</th><th>Modelo</th><th>Colab.</th><th>Resultado</th><th>Insp.</th><th>Hora</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    return '<div style="overflow-x:auto;"><table><thead><tr><th>OP</th><th>Modelo</th><th>Colab.</th><th>Faltava</th><th>Início</th><th>Fim</th><th>Retrabalho</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   };
   const cab=(emoji,titulo,cor,extra)=>'<div style="display:flex;align-items:center;gap:8px;margin:16px 0 6px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:800;color:'+cor+';">'+emoji+' '+titulo+'</span><span style="font-size:12px;color:#888;">'+extra+'</span></div>';
   const resumoSetor=(lista)=>{const ini=lista.filter(a=>D(a.inicio)).length;const fim=lista.filter(a=>D(a.fim)).length;return lista.length+' quadro(s) · '+ini+' iniciados · '+fim+' finalizados';};
-  const apMF=mf.filter(a=>a.mf.resultado==='aprovado').length, rpMF=mf.filter(a=>a.mf.resultado==='reprovado').length;
   const diaBonito=dia.slice(8,10)+'/'+dia.slice(5,7)+'/'+dia.slice(0,4);
   let h='<div style="font-size:12px;color:#888;margin-bottom:4px;">O que foi apontado em <strong>'+diaBonito+'</strong> (iniciado ou finalizado no dia), separado por setor.</div>';
   h+=cab('🔧','Chapa','#db2777',resumoSetor(chapa));
   h+=tabela(chapa);
   h+=cab('⚡','Montagem Elétrica','#EA580C',resumoSetor(elet));
   h+=tabela(elet);
-  h+=cab('🔍','Montagem Final','#7c3aed',mf.length?(mf.length+' concluído(s) · '+apMF+' aprovados'+(rpMF?' · '+rpMF+' reprovados':'')):'0 concluídos');
-  h+=tabelaMF(mf);
+  h+=cab('⚠','Retrabalho de incompletos','#c2410c',incDia.length+' quadro(s) · '+_fmtDurDia(incDia.reduce((s,a)=>s+_minRetrabInc(a),0))+' de retrabalho');
+  h+=tabelaInc(incDia);
   cont.innerHTML=h;
 }
 function renderApt(){
@@ -1703,27 +1686,7 @@ function renderApt(){
   const ha=document.getElementById('hist-antes');if(ha)ha.style.display='none';
   const hd=document.getElementById('hist-depois');if(hd)hd.style.display='none';
 
-  // ── MONTAGEM FINAL ──
-  const hmf=document.getElementById('hist-mf');
-  if(hmf){
-    const mfPend=S.apontamentos.filter(a=>a&&a.etapa==='montagem_final'&&(!a.mf||!a.mf.resultado));
-    const mfAp=S.apontamentos.filter(a=>a&&a.mf&&a.mf.resultado==='aprovado'&&noFiltro(a));
-    hmf.innerHTML=`<h3 style="color:#7c3aed;margin-bottom:10px;">🔍 Montagem Final (${mfPend.length} pendentes · ${mfAp.length} finalizados)</h3>`+
-    (mfPend.length?`<div style="overflow-x:auto;"><table><thead><tr><th>OP</th><th>Modelo</th><th>Colaborador</th><th>Status</th></tr></thead><tbody>`+
-    mfPend.map(a=>{const c=S.colaboradores.find(x=>x.id===a.colabId);const m=S.modelos.find(x=>x.id===a.modeloId);
-      return`<tr><td style="font-weight:700;">${a.opNum||'—'}</td><td>${m?m.codigo:a.modeloLabel||'—'}</td><td>${c?c.nome:'—'}</td><td><span class="badge" style="background:#ede9fe;color:#7c3aed;">⏳ Aguardando</span></td></tr>`;
-    }).join('')+`</tbody></table></div>`:'')
-    +(mfAp.length?`<div style="margin-top:12px;overflow-x:auto;"><table><thead><tr><th>OP</th><th>Modelo</th><th>Colaborador</th><th>Resultado</th><th>Tempo inspeção</th><th>Itens corrigidos</th></tr></thead><tbody>`+
-    mfAp.map(a=>{const c=S.colaboradores.find(x=>x.id===a.colabId);const m=S.modelos.find(x=>x.id===a.modeloId);
-      const corr=(a.mf.itensCorrigidos||[]);
-      const tempoInsp=(a.mf.inicioInspecao&&a.mf.fim)?Math.max(0,Math.round((new Date(a.mf.fim)-new Date(a.mf.inicioInspecao))/60000)):null;
-      const tInspTxt=tempoInsp==null?'—':(tempoInsp>=60?Math.floor(tempoInsp/60)+'h '+(tempoInsp%60)+'min':tempoInsp+'min');
-      return`<tr><td style="font-weight:700;">${a.opNum||'—'}</td><td>${m?m.codigo:a.modeloLabel||'—'}</td><td>${c?c.nome:'—'}</td>
-        <td><span class="badge bok">✓ Aprovado</span></td>
-        <td style="font-weight:600;">${tInspTxt}</td>
-        <td style="font-size:12px;">${corr.length?'🔧 '+corr.join(', '):(a.mf.obs||'—')}</td></tr>`;
-    }).join('')+`</tbody></table></div>`:'');
-  }
+  const hmf=document.getElementById('hist-mf');if(hmf){hmf.innerHTML='';hmf.style.display='none';} // Montagem Final não existe mais
 
   // ── FILTROS E TABELA GERAL ──
   const sel=document.getElementById('filtColab');
@@ -2084,39 +2047,9 @@ async function salvarEdicaoModelo(id){
 
 
 /* ── COLABORADORES ── */
-async function salvarMfResponsaveis(){
-  const s1=document.getElementById('mfResponsavel1Sel');
-  const s2=document.getElementById('mfResponsavel2Sel');
-  const id1=parseInt(s1?.value)||0;
-  const id2=parseInt(s2?.value)||0;
-  // mfResponsaveis: array de ids (compatível com campo antigo mfResponsavel)
-  S.mfResponsaveis=[id1||null,id2||null].filter(Boolean);
-  S.mfResponsavel=S.mfResponsaveis[0]||null; // compatibilidade legado
-  await save();
-  const info=document.getElementById('mfResponsavelInfo');
-  if(info){
-    const nomes=S.mfResponsaveis.map(id=>{const c=S.colaboradores.find(x=>x.id===id);return c?c.nome:'?';});
-    info.textContent=nomes.length?'✓ '+nomes.join(' e ')+' designados para Montagem Final':'';
-  }
-  toast('Responsáveis MF atualizados!');
-}
 
 // manter compatibilidade com código antigo
 
-function popularSeletorMF(){
-  if(!S.mfResponsaveis)S.mfResponsaveis=S.mfResponsavel?[S.mfResponsavel]:[];
-  const opts='<option value="">— Nenhum —</option>'+
-    S.colaboradores.map(c=>`<option value="${c.id}">${c.nome} — ${c.funcao}</option>`).join('');
-  const s1=document.getElementById('mfResponsavel1Sel');
-  const s2=document.getElementById('mfResponsavel2Sel');
-  if(s1){s1.innerHTML=opts;s1.value=S.mfResponsaveis[0]||'';}
-  if(s2){s2.innerHTML=opts;s2.value=S.mfResponsaveis[1]||'';}
-  const info=document.getElementById('mfResponsavelInfo');
-  if(info&&S.mfResponsaveis.length){
-    const nomes=S.mfResponsaveis.map(id=>{const c=S.colaboradores.find(x=>x.id===id);return c?c.nome:'?';});
-    info.textContent='✓ '+nomes.join(' e ')+' designados para Montagem Final';
-  }
-}
 
 async function salvarHorarios(id){
   const c=S.colaboradores.find(x=>x.id===id);if(!c)return;
@@ -2160,7 +2093,7 @@ async function limparHorarios(id){
   toast('Horários removidos de '+c.nome);
 }
 function renderColabs(){
-  popularSeletorMF();
+  
   const cnt=document.getElementById('cCount');if(cnt)cnt.textContent=S.colaboradores.length;
   const div=document.getElementById('col-lista');if(!div)return;
   if(!S.colaboradores.length){div.innerHTML='<p class="empty">Nenhum colaborador.</p>';return;}
@@ -2196,7 +2129,7 @@ function renderColabs(){
     t6.appendChild(btnE);t6.appendChild(btnH);t6.appendChild(btn);tr.append(t1,t2,t3,t4,t5,t6);tbody.appendChild(tr);
     // linha do editor de dados do colaborador (nome, função, setor)
     if(_editColab===c.id){
-      const SET=[['chapa','🔧 Chapa'],['eletrica','⚡ Mont. Elétrica'],['mf','🔍 Mont. Final'],['geral','🔀 Geral']];
+      const SET=[['chapa','🔧 Chapa'],['eletrica','⚡ Mont. Elétrica'],['geral','🔀 Geral']];
       const trE=document.createElement('tr');
       const tdE=document.createElement('td');tdE.colSpan=6;
       tdE.style.cssText='background:#f3f0fb;padding:14px;';
@@ -2253,7 +2186,7 @@ async function addColab(){
   if(!nome)return;
   S.colaboradores.push({id:uid(),nome,funcao,setor:setor||'eletrica'});
   document.getElementById('cNome').value='';
-  await save();renderColabs();popularSeletorMF();toast('Colaborador adicionado!');
+  await save();renderColabs();toast('Colaborador adicionado!');
 }
 
 function renderLivePage(){
@@ -2426,8 +2359,8 @@ function renderLive(){
   const tPausa={intervalo:'☕',atividade:'📋',almoco:'🍽️',fimdia:'🌙'};
   const now=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 
-  const ativos=S.apontamentos.filter(a=>a&&!a.fim&&a.etapa!=='montagem_final'&&a.tipoRegistro!=='sem_chapa');
-  const mfPendentes=S.apontamentos.filter(a=>a&&a.etapa==='montagem_final'&&(!a.mf||!a.mf.resultado));
+  const ativos=S.apontamentos.filter(a=>a&&!a.fim&&a.tipoRegistro!=='sem_chapa');
+  const mfPendentes=S.apontamentos.filter(a=>a&&a.etapa==='incompleto'); // coluna "mf" agora mostra os INCOMPLETOS
 
   const grupos={
     chapa: ativos.filter(a=>a.setor==='chapa'),
@@ -2440,12 +2373,14 @@ function renderLive(){
   const cm=document.getElementById('liveCountMF');
   if(cc)cc.textContent=grupos.chapa.length+' · '+now;
   if(ce)ce.textContent=grupos.eletrica.length+' · '+now;
-  if(cm)cm.textContent=grupos.mf.length+' aguardando';
+  if(cm)cm.textContent=grupos.mf.length+' em aberto';
 
   // define o status visual do painel (cores tipo semáforo)
   function statusDe(a,liq,prev,grupo){
     if(grupo==='mf'){
-      return {key:'mf',cor:'#6d28d9',bg:'#f5f3ff',barra:'#7c3aed',pill:'#7c3aed',rotulo:'🔍 Aguardando MF',desde:a.fim};
+      const r=a.incompleto&&a.incompleto.retrabalho;
+      if(r&&r.inicio&&!r.fim)return {key:'mf',fz:true,cor:'#c2410c',bg:'#fff7ed',barra:'#ea580c',pill:'#ea580c',rotulo:'🔧 Finalizando',desde:r.inicio};
+      return {key:'mf',cor:'#9a3412',bg:'#fff7ed',barra:'#fb923c',pill:'#c2410c',rotulo:'⚠ Incompleto',desde:(a.incompleto&&a.incompleto.em)||a.fim};
     }
     if(estaPausado(a)){
       const up=(a.pausas||[]).slice(-1)[0]||{};
@@ -2520,7 +2455,7 @@ function renderLive(){
       card.onclick=()=>toggleLiveCard(a.id);
 
       const tempoBloco = grupo==='mf'
-        ? `<span class="live-tempo" style="font-size:14px;font-weight:700;color:${st.cor};">${st.desde?'aguarda desde '+fmtH(st.desde):''}</span>`
+        ? `<span class="live-tempo" style="font-size:14px;font-weight:700;color:${st.cor};">${st.fz?'🔧 '+fmtDur(_minRetrabInc(a))+' de retrabalho':(st.desde?'desde '+fmtDH(st.desde):'')}</span>`
         : `<span class="live-tempo" style="font-size:16px;font-weight:800;color:${st.cor};">⏱ ${liqTxt}${prev>0?` <span style="font-weight:500;color:#999;font-size:12px;">/ ${fmtDur(prev)}</span>`:''}</span>`;
 
       card.innerHTML=`
@@ -2535,6 +2470,7 @@ function renderLive(){
         </div>
         ${grupo!=='mf'&&prev>0?`<div style="height:7px;background:#00000012;border-radius:99px;margin-top:9px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${st.barra};border-radius:99px;"></div></div>`:''}
         ${prevHtml}
+        ${grupo==='mf'&&a.incompleto&&a.incompleto.obs?`<div style="font-size:12px;color:#9a3412;margin-top:6px;font-weight:600;">Falta: ${_gdEsc(a.incompleto.obs)}</div>`:''}
         ${st.key==='pausado'&&st.desde?`<div style="font-size:12px;color:${st.cor};margin-top:6px;font-weight:600;">pausado às ${fmtH(st.desde)}</div>`:''}
         ${a.itensFaltando&&!expandido?`<div style="font-size:12px;color:#BA7517;margin-top:6px;font-weight:700;">⚠ Itens faltando</div>`:''}
         <div class="live-toggle" style="text-align:center;color:#aaa;font-size:11px;margin-top:6px;">${expandido?'▲ menos':'▼ detalhes'}</div>
@@ -2567,19 +2503,66 @@ document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElemen
 
 /* ── DASHBOARD ── */
 function renderDash(){
-  const tab=window._dashTab||'mf';
+  const tab=window._dashTab||'eletrica';
+  if(!window._dashTabIni){window._dashTabIni=true;return switchDashTab(tab);}
   if(tab==='chapa') renderDashSetor('chapa');
-  else if(tab==='eletrica') renderDashSetor('eletrica');
-  else renderDashMF();
+  else if(tab==='inc') renderDashIncompletos();
+  else renderDashSetor('eletrica');
+}
+
+function renderDashIncompletos(){
+  const esc=_gdEsc;
+  const temFiltro=_filtroData.de||_filtroData.ate;
+  const mes=td().substring(0,7);
+  const noPeriodo=iso=>!!iso&&(temFiltro?dentroFiltro(iso):mesLocalStr(iso)===mes);
+  const per=temFiltro?'no período':'no mês';
+  const nome=id=>{const c=(S.colaboradores||[]).find(x=>x&&x.id===id);return c?c.nome:'—';};
+  const modelo=a=>{const m=(S.modelos||[]).find(x=>x&&x.id===a.modeloId);return m?m.codigo:(a.modeloLabel||'—');};
+  const fmtM=m=>m>=60?Math.floor(m/60)+'h '+(m%60)+'min':m+'min';
+  const desde=a=>(a.incompleto&&a.incompleto.em)||a.fim;
+  const emRetrab=a=>{const r=a.incompleto&&a.incompleto.retrabalho;return !!(r&&r.inicio&&!r.fim);};
+  const abertos=S.apontamentos.filter(a=>a&&a.etapa==='incompleto').sort((x,y)=>String(desde(x)||'').localeCompare(String(desde(y)||'')));
+  const enviados=S.apontamentos.filter(a=>a&&a.incompleto&&noPeriodo(desde(a)));
+  const fin=S.apontamentos.filter(a=>a&&a.incompleto&&a.incompleto.finalizadoEm&&noPeriodo(a.incompleto.finalizadoEm));
+  const prod=S.apontamentos.filter(a=>_ehEletricaConcluida(a)&&noPeriodo(a.fim)).length;
+  const totRet=fin.reduce((s,a)=>s+_minRetrabInc(a),0);
+  const pctInc=prod?Math.round(enviados.length/prod*100):0;
+  const md=document.getElementById('m-dash-inc');
+  if(md)md.innerHTML=`
+    <div class="metric"><div class="lbl">⚠ Em aberto</div><div class="val ${abertos.length?'bad':'ok'}">${abertos.length}</div><div class="sub">aguardando componente</div></div>
+    <div class="metric"><div class="lbl">🔧 Finalizando agora</div><div class="val">${abertos.filter(emRetrab).length}</div><div class="sub">retrabalho em andamento</div></div>
+    <div class="metric"><div class="lbl">Enviados p/ incompleto</div><div class="val ${pctInc>10?'bad':''}">${enviados.length}</div><div class="sub">${per} · ${pctInc}% da produção</div></div>
+    <div class="metric"><div class="lbl">✅ Finalizados</div><div class="val ok">${fin.length}</div><div class="sub">${per}</div></div>
+    <div class="metric"><div class="lbl">⏱ Retrabalho total</div><div class="val">${fmtM(totRet)}</div><div class="sub">${per}</div></div>
+    <div class="metric"><div class="lbl">Média por quadro</div><div class="val">${fin.length?fmtM(Math.round(totRet/fin.length)):'—'}</div><div class="sub">retrabalho</div></div>`;
+  const dab=document.getElementById('dash-inc-abertos');
+  if(dab)dab.innerHTML=abertos.length?'<div style="overflow-x:auto;"><table><thead><tr><th>OP</th><th>Modelo</th><th>Montador</th><th>Falta</th><th>Desde</th><th>Situação</th></tr></thead><tbody>'+abertos.map(a=>{
+      const d=desde(a);const dias=d?Math.floor((Date.now()-new Date(d).getTime())/86400000):0;
+      const sit=emRetrab(a)?'<span class="badge" style="background:#ffedd5;color:#c2410c;">🔧 finalizando · '+fmtM(_minRetrabInc(a))+'</span>':'<span class="badge '+(dias>=3?'bbad':'bwarn')+'">⚠ aguardando'+(dias?' · '+dias+'d':'')+'</span>';
+      return '<tr><td style="font-weight:700;">'+esc(a.opNum||'—')+'</td><td>'+esc(modelo(a))+'</td><td>'+esc(nome(a.colabId))+'</td><td style="font-size:12px;">'+esc((a.incompleto&&a.incompleto.obs)||'—')+'</td><td style="font-size:12px;white-space:nowrap;">'+(d?fmtDH(d):'—')+'</td><td>'+sit+'</td></tr>';
+    }).join('')+'</tbody></table></div>':'<p class="empty">Nenhum quadro incompleto em aberto. 👍</p>';
+  const porOp={};
+  enviados.forEach(a=>{const k=a.colabId;(porOp[k]=porOp[k]||{env:0,fin:0,min:0}).env++;});
+  fin.forEach(a=>{const k=a.colabId;const o=(porOp[k]=porOp[k]||{env:0,fin:0,min:0});o.fin++;o.min+=_minRetrabInc(a);});
+  const ops=Object.keys(porOp).sort((x,y)=>porOp[y].min-porOp[x].min||porOp[y].env-porOp[x].env);
+  const dop=document.getElementById('dash-inc-oper');
+  if(dop)dop.innerHTML=ops.length?'<div style="overflow-x:auto;"><table><thead><tr><th>Operador</th><th>Enviados p/ incompleto</th><th>Finalizados</th><th>Retrabalho total</th><th>Média</th></tr></thead><tbody>'+ops.map(k=>{const o=porOp[k];
+      return '<tr><td style="font-weight:600;">'+esc(nome(isNaN(Number(k))?k:Number(k)))+'</td><td>'+o.env+'</td><td>'+o.fin+'</td><td style="font-weight:700;">'+fmtM(o.min)+'</td><td>'+(o.fin?fmtM(Math.round(o.min/o.fin)):'—')+'</td></tr>';
+    }).join('')+'</tbody></table></div>':'<p class="empty">Nenhum incompleto '+per+'.</p>';
+  const dfin=document.getElementById('dash-inc-fin');
+  if(dfin)dfin.innerHTML=fin.length?'<div style="overflow-x:auto;"><table><thead><tr><th>Finalizado em</th><th>OP</th><th>Modelo</th><th>Montador</th><th>Faltava</th><th>Retrabalho</th></tr></thead><tbody>'+fin.slice().sort((x,y)=>String(y.incompleto.finalizadoEm).localeCompare(String(x.incompleto.finalizadoEm))).map(a=>
+      '<tr><td style="font-size:12px;white-space:nowrap;">'+fmtDH(a.incompleto.finalizadoEm)+'</td><td style="font-weight:700;">'+esc(a.opNum||'—')+'</td><td>'+esc(modelo(a))+'</td><td>'+esc(nome(a.colabId))+'</td><td style="font-size:12px;">'+esc(a.incompleto.obs||'—')+'</td><td style="font-weight:700;">'+fmtM(_minRetrabInc(a))+'</td></tr>'
+    ).join('')+'</tbody></table></div>':'<p class="empty">Nenhum incompleto finalizado '+per+'.</p>';
 }
 
 function switchDashTab(tab){
   window._dashTab=tab;
   // update tab styles
-  ['mf','chapa','eletrica'].forEach(t=>{
+  window._dashTabIni=true;
+  ['chapa','eletrica','inc'].forEach(t=>{
     const btn=document.getElementById('dash-tab-'+t);
     const content=document.getElementById('dash-content-'+t);
-    const colors={mf:'#1D9E75',chapa:'#db2777',eletrica:'#EA580C'};
+    const colors={chapa:'#db2777',eletrica:'#EA580C',inc:'#c2410c'};
     if(btn){
       const active=t===tab;
       btn.style.color=active?colors[t]:'#888';
@@ -2660,33 +2643,8 @@ function renderDashSetor(setor){
   }
 }
 
-function renderDashMF(){
-  const hoje=td(),mes=hoje.substring(0,7);
-  const temFiltro=_filtroData.de||_filtroData.ate;
-  // se há filtro de data: conta o período; senão: hoje e mês
-  const aptH=S.apontamentos.filter(a=>a&&a.etapa==='concluido'&&a.mf&&a.mf.resultado==='aprovado'&&a.mf.fim&&(temFiltro?dentroFiltro(a.mf.fim):dataLocalStr(a.mf.fim)===hoje));
-  const aptM=S.apontamentos.filter(a=>a&&a.etapa==='concluido'&&a.mf&&a.mf.resultado==='aprovado'&&a.mf.fim&&(temFiltro?dentroFiltro(a.mf.fim):mesLocalStr(a.mf.fim)===mes));
-  // produção do mês = montagem ELÉTRICA concluída (é ela que conta contra a meta)
-  const prodM=S.apontamentos.filter(a=>_ehEletricaConcluida(a)&&(temFiltro?dentroFiltro(a.fim):mesLocalStr(a.fim)===mes));
-  const meta=parseInt(document.getElementById('mMeta')?.value)||50;
-  const pct=Math.round((prodM.length/meta)*100);
-  const pc=pct>=100?'ok':pct>=60?'warn':'bad';
-  const emMF=S.apontamentos.filter(a=>a&&a.etapa==='montagem_final'&&(!a.mf||!a.mf.resultado)).length;
-  const corrigidosMes=aptM.filter(a=>a.mf&&a.mf.itensCorrigidos&&a.mf.itensCorrigidos.length).length;
 
-  const md=document.getElementById('m-dash-mf');
-  if(md)md.innerHTML=`
-    <div class="metric"><div class="lbl">✅ Aprovados ${temFiltro?"no período":"hoje"}</div><div class="val ok">${aptH.length}</div><div class="sub">${temFiltro?periodoLabel():"quadros prontos"}</div></div>
-    <div class="metric"><div class="lbl">⚡ Produção ${temFiltro?"no período":"no mês"}</div><div class="val ${pc}">${prodM.length}</div><div class="sub">elétrica concluída · meta ${meta} · ${pct}%<div class="pbar"><div class="pfill ${pc==='ok'?'':pc}" style="width:${Math.min(pct,100)}%"></div></div></div></div>
-    <div class="metric"><div class="lbl">✅ Aprovados na MF ${temFiltro?"no período":"no mês"}</div><div class="val ok">${aptM.length}</div><div class="sub">inspeção concluída</div></div>
-    <div class="metric"><div class="lbl">🔍 Aguardando MF</div><div class="val" style="color:#7c3aed;">${emMF}</div><div class="sub">na fila</div></div>
-    <div class="metric"><div class="lbl">🔧 Corrigidos na MF</div><div class="val ${corrigidosMes?'warn':''}">${corrigidosMes}</div><div class="sub">quadros no mês</div></div>
-    <div class="metric"><div class="lbl">Retrabalhos</div><div class="val ${aptM.filter(a=>a.retrabalho&&a.retrabalho.setores&&a.retrabalho.setores.length).length?'bad':''}">${aptM.filter(a=>a.retrabalho&&a.retrabalho.setores&&a.retrabalho.setores.length).length}</div><div class="sub">no mês</div></div>`;
 
-  renderGraficos();
-}
-
-let chartDia=null,chartSem=null,chartMesD=null;
 
 function semanaLabel(dateStr){
   const d=new Date(dateStr+'T12:00:00');
@@ -2727,62 +2685,7 @@ function mkChart(canvasId,labels,data,color,existingChart,tipo){
   });
 }
 
-function dataConclusao(a){
-  // data em que o quadro foi aprovado na MF (o "gol"); fallback para fim
-  return (a.mf&&a.mf.fim)?a.mf.fim:(a.fim||'');
-}
 
-function renderGraficos(){
-  // conta apenas quadros aprovados na MF, respeitando o filtro de data
-  const temFiltro=_filtroData.de||_filtroData.ate;
-  let apts=S.apontamentos.filter(a=>a&&a.etapa==='concluido'&&a.mf&&a.mf.resultado==='aprovado'&&dataConclusao(a));
-  if(temFiltro)apts=apts.filter(a=>dentroFiltro(dataConclusao(a)));
-
-  const hoje=new Date();
-  // define range de dias: filtro ou últimos 14
-  let diaIni,diaFim;
-  if(temFiltro&&_filtroData.de&&_filtroData.ate){
-    diaIni=new Date(_filtroData.de+'T00:00:00');
-    diaFim=new Date(_filtroData.ate+'T00:00:00');
-  } else {
-    diaFim=new Date(hoje);
-    diaIni=new Date(hoje);diaIni.setDate(hoje.getDate()-13);
-  }
-  // limita a 62 dias para legibilidade
-  const totalDias=Math.round((diaFim-diaIni)/86400000)+1;
-  const diasLabels=[],diasVals=[];
-  if(totalDias<=62){
-    for(let d=new Date(diaIni);d<=diaFim;d.setDate(d.getDate()+1)){
-      const ds=dataLocalStr(d);
-      diasLabels.push(`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`);
-      diasVals.push(apts.filter(a=>dataLocalStr(dataConclusao(a))===ds).length);
-    }
-  }
-  chartDia=mkChart('cTrendDia',diasLabels,diasVals,'#1D9E75',chartDia,'line');
-
-  // ── SEMANAL ──
-  const semanas=_semanasRange(temFiltro);
-  apts.forEach(a=>{const k=_semanaIni(dataConclusao(a));if(k in semanas)semanas[k]++;});
-  const semKeys=Object.keys(semanas).sort();
-  chartSem=mkChart('cTrendSemana',semKeys.map(k=>semanaLabel(k)+' →'),semKeys.map(k=>semanas[k]),'#2563eb',chartSem,'bar');
-
-  // ── MENSAL ──
-  const meses={};
-  if(temFiltro&&_filtroData.de&&_filtroData.ate){
-    let d=new Date(_filtroData.de.substring(0,7)+'-01T00:00:00');
-    const fim=new Date(_filtroData.ate.substring(0,7)+'-01T00:00:00');
-    while(d<=fim){meses[`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`]=0;d.setMonth(d.getMonth()+1);}
-  } else {
-    for(let i=11;i>=0;i--){const d=new Date(hoje.getFullYear(),hoje.getMonth()-i,1);meses[`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`]=0;}
-  }
-  apts.forEach(a=>{
-    const k=mesLocalStr(dataConclusao(a));
-    if(k in meses)meses[k]++;
-  });
-  const mesKeys=Object.keys(meses).sort();
-  const mesLabels=mesKeys.map(k=>{const[y,m]=k.split('-');return`${['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][parseInt(m)-1]}/${y.slice(2)}`;});
-  chartMesD=mkChart('cTrendMes',mesLabels,mesKeys.map(k=>meses[k]),'#7c3aed',chartMesD,'bar');
-}
 
 /* ── MENSAL ── */
 let chartM=null;
@@ -3774,7 +3677,7 @@ function renderProdSetores(){
   const gp=st.chapa.somaPrev+st.eletrica.somaPrev, gr=st.chapa.somaReal+st.eletrica.somaReal;
   const geral=gr>0?Math.round(gp/gr*100):null;
   const cg=corProd(geral);
-  let cards=['chapa','eletrica','mf'].map(k=>{
+  let cards=['chapa','eletrica','mf'].filter(k=>k!=='mf'||(st.mf&&st.mf.volume)).map(k=>{
     const o=st[k];
     if(o.temMeta){
       const c=corProd(o.eficiencia);const pct=o.eficiencia==null?0:Math.min(o.eficiencia,100);
@@ -3986,7 +3889,7 @@ function montarResumoTexto(d,h){
   L.push('PRODUTIVIDADE (eficiência = tempo previsto ÷ tempo real)');
   L.push('- Geral (chapa + elétrica): '+(d.geral==null?'sem dados':d.geral+'%')+(d.geralAnt!=null?' (mês anterior: '+d.geralAnt+'%)':''));
   ['chapa','eletrica'].forEach(k=>{const s=d.setores[k];L.push('- '+s.nome+': '+(s.eficiencia==null?'sem tempo previsto cadastrado':s.eficiencia+'%')+' ('+s.volume+' painéis)');});
-  L.push('- Montagem Final: '+d.setores.mf.volume+' inspecionados');
+  if(d.setores.mf&&d.setores.mf.volume)L.push('- Montagem Final (histórico): '+d.setores.mf.volume+' inspecionados');
   L.push('');
   L.push('PONTOS POSITIVOS');
   h.positivos.forEach(t=>L.push('- '+t));
@@ -4735,7 +4638,7 @@ function montarPptx(P,d,h,de){
   const hdr=t=>({text:t,options:{bold:true,color:'FFFFFF',fill:{color:'1A1A1A'}}});
   const rows=[[hdr('Setor'),hdr('Produtividade'),hdr('Painéis'),hdr('Tempo médio')]];
   ['chapa','eletrica'].forEach(k=>{const x=d.setores[k];rows.push([x.nome,x.eficiencia==null?'—':x.eficiencia+'%',String(x.volume),x.tempoMedio?_fmtMin(x.tempoMedio):'—']);});
-  rows.push(['Montagem Final','—',String(d.setores.mf.volume)+' inspec.',d.setores.mf.tempoMedio?_fmtMin(d.setores.mf.tempoMedio):'—']);
+  if(d.setores.mf&&d.setores.mf.volume)rows.push(['Montagem Final','—',String(d.setores.mf.volume)+' inspec.',d.setores.mf.tempoMedio?_fmtMin(d.setores.mf.tempoMedio):'—']);
   s.addTable(rows,{x:0.7,y:1.7,w:12,fontSize:16,border:{type:'solid',color:'E5E5E5',pt:1},rowH:0.6,valign:'middle',align:'center'});
   // 4 — positivos
   s=P.addSlide();titulo(s,'Pontos positivos');bullets(s,h.positivos,1.6);
@@ -5076,14 +4979,13 @@ function gdPuxarDados(){
   const apts=(S.apontamentos||[]).filter(a=>a&&a.tipoRegistro!=='sem_chapa');
   const noDia=iso=>iso&&dataLocalStr(iso)===data;
   const eletFeita=apts.filter(a=>a.setor==='eletrica'&&a.fim&&noDia(a.fim)).length;
-  const prontosTeste=apts.filter(a=>a.etapa==='concluido'&&a.mf&&a.mf.fim&&noDia(a.mf.fim)).length;
-  const backlog=apts.filter(a=>a.etapa==='montagem_final'&&(!a.mf||!a.mf.resultado)&&!(a.mf&&a.mf.incompleto)).length;
-  const incompletos=apts.filter(a=>a&&a.mf&&a.mf.incompleto).length;
+  // sem Montagem Final: elétrica concluída e COMPLETA no dia = pronto para o teste
+  const prontosTeste=apts.filter(a=>(a.setor==='eletrica'||a.setor==='geral'||!a.setor)&&a.fim&&noDia(a.fim)&&a.etapa!=='incompleto'&&!(a.incompleto&&a.incompleto.em&&noDia(a.incompleto.em))).length;
+  const incompletos=apts.filter(a=>a&&a.etapa==='incompleto').length;
   const retrabApts=apts.filter(a=>a.retrabalho&&a.retrabalho.setores&&a.retrabalho.setores.length&&a.fim&&noDia(a.fim));
   const faltaApts=apts.filter(a=>a.itensFaltando&&((a.inicio&&noDia(a.inicio))||(a.fim&&noDia(a.fim))));
   _gdForm.paineisMontagem=String(eletFeita);
   _gdForm.paineisTesteQtd=String(prontosTeste);
-  _gdForm.backlogTeste=String(backlog);
   _gdForm.quadrosIncompletos=String(incompletos);
   const SET_LBL={mecanica:'Mecânica',chapa:'Chapa',cabos:'Prep. cabos',eletrica:'Elétrica'};
   if(retrabApts.length){_gdForm.retrabalho='sim';const setores=[];retrabApts.forEach(a=>a.retrabalho.setores.forEach(s=>{if(setores.indexOf(s)<0)setores.push(s);}));_gdForm.retrabalhoDetalhe=retrabApts.length+' retrabalho(s) no dia: '+setores.map(s=>SET_LBL[s]||s).join(', ');}
@@ -5095,7 +4997,7 @@ function gdPuxarDados(){
   _gdForm.modelosOps=(modStr?'Modelos: '+modStr:'')+(ops.length?((modStr?'\n':'')+'OPs: '+ops.join(', ')):'');
   renderGDRegistrar(document.getElementById('gd-conteudo'));
   gdSalvarRascunho();
-  toast('Dados do dia: '+eletFeita+' elétrica · '+prontosTeste+' prontos · '+backlog+' no teste · '+incompletos+' incompletos');
+  toast('Dados do dia: '+eletFeita+' elétrica · '+prontosTeste+' prontos · '+incompletos+' incompletos em aberto');
 }
 function gdDescartarRascunho(){gdLimparRascunho();_gdForm=null;_gdEditData=null;_gdRascunhoAtivo=false;renderGD();}
 function gdSalvarRegistro(){
@@ -5233,12 +5135,13 @@ function gdStatusLinha(p){
   if(!apts.length)return null;
   let stage=0,incompleto=false;
   apts.forEach(a=>{
-    if(a.etapa==='concluido'||(a.mf&&a.mf.resultado))stage=Math.max(stage,4);
-    else if(a.etapa==='montagem_final'||(a.mf&&a.mf.incompleto)){stage=Math.max(stage,3);if(a.mf&&a.mf.incompleto)incompleto=true;}
+    if(a.etapa==='incompleto'){stage=Math.max(stage,3);incompleto=true;}
+    else if(a.etapa==='concluido'||(a.mf&&a.mf.resultado))stage=Math.max(stage,4);
+    else if(a.etapa==='montagem_final'){stage=Math.max(stage,4);}
     else if(a.setor==='eletrica'||a.etapa==='eletrica'||a.eletricaIniciada)stage=Math.max(stage,2);
     else if(a.setor==='chapa')stage=Math.max(stage,1);
   });
-  const M={4:{et:'pronto',label:'Concluído',cor:'#15803d'},3:{et:'pronto',label:incompleto?'Mont. final · incompleto':'Montagem final',cor:'#15803d'},2:{et:'fazendo',label:'Montagem elétrica',cor:'#2563eb'},1:{et:'fazendo',label:'Chapa',cor:'#b45309'}};
+  const M={4:{et:'pronto',label:'Concluído',cor:'#15803d'},3:{et:'pronto',label:incompleto?'Incompleto (falta componente)':'Concluído',cor:'#15803d'},2:{et:'fazendo',label:'Montagem elétrica',cor:'#2563eb'},1:{et:'fazendo',label:'Chapa',cor:'#b45309'}};
   return M[stage]||null;
 }
 function gdStatusPedido(p){
@@ -5752,8 +5655,8 @@ function renderProdutividade(){
     <div style="font-size:12px;color:#666;margin-top:5px;">${icon} ${label}</div></div>`;
   const cardsHtml=`<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
     ${card('⚡',qElet,'Montagem Elétrica','#3550B4')}
-    ${card('🔍',qMF,'Montagem Final (inspecionados)','#7c3aed')}
-    ${card('🔎',tempoMedioMF==null?'—':fmtMin(tempoMedioMF),'Tempo médio inspeção (MF)','#7c3aed')}
+    ${qMF?card('🔍',qMF,'Montagem Final (histórico)','#7c3aed'):''}
+    ${(()=>{const fi=S.apontamentos.filter(a=>a&&a.incompleto&&a.incompleto.finalizadoEm&&dentroFiltro(a.incompleto.finalizadoEm));const tm=fi.reduce((s,a)=>s+_minRetrabInc(a),0);return card('⚠',fi.length?fmtMin(tm):'—','Retrabalho de incompletos ('+fi.length+' quadro'+(fi.length===1?'':'s')+')','#c2410c');})()}
     ${card('⏱',fmtMin(tempoMedioElet),'Tempo médio/quadro (elétrica)','#BA7517')}
     ${card('📈',eficMedia==null?'—':eficMedia+'%','Eficiência média','#1D9E75')}
     ${card('🎯',prodRealMedia==null?'—':prodRealMedia+'%','Produtividade real ('+getHorasDia()+'h/dia)','#3550B4')}

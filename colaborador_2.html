@@ -148,22 +148,6 @@ textarea{resize:vertical;}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;display:none;z-index:999;text-align:center;}
 .sec-title{font-size:13px;font-weight:700;color:#1a1a1a;margin:20px 0 10px;padding-bottom:6px;border-bottom:2px solid #1a1a1a;}
 .modelo-desc{font-size:11px;color:#888;margin-top:3px;}
-.mf-card{background:#fff;border:1.5px solid #7c3aed;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
-.mf-card.aprovado{border-color:#1D9E75;background:#f5fbf7;}
-.mf-card.reprovado{border-color:#A32D2D;background:#fff8f8;}
-.mf-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
-.mf-title{font-size:14px;font-weight:700;}
-.checklist{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
-.check-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #e5e5e5;border-radius:9px;background:#fff;cursor:pointer;}
-.check-item.ok{border-color:#1D9E75;background:#f5fbf7;}
-.check-item.nok{border-color:#A32D2D;background:#fff8f8;}
-.check-icon{font-size:18px;flex-shrink:0;}
-.check-label{font-size:13px;font-weight:600;flex:1;}
-.check-status{font-size:12px;font-weight:500;}
-.btn-aprovar{width:100%;padding:13px;border-radius:10px;background:#1D9E75;color:#fff;font-size:14px;font-weight:700;border:none;cursor:pointer;margin-bottom:8px;}
-.btn-reprovar{width:100%;padding:13px;border-radius:10px;background:#A32D2D;color:#fff;font-size:14px;font-weight:700;border:none;cursor:pointer;}
-.mf-obs{margin-top:10px;}
-.mf-obs label{font-size:12px;font-weight:700;color:#A32D2D;display:block;margin-bottom:4px;}
 </style>
 </head>
 <body>
@@ -171,7 +155,7 @@ textarea{resize:vertical;}
   <div style="display:flex;align-items:center;gap:10px;">
     <h1>Apontamento</h1>
     <span class="badge-col">COLABORADOR</span>
-    <span style="font-size:9px;color:#666;margin-left:4px;">v85</span>
+    <span style="font-size:9px;color:#666;margin-left:4px;">v96</span>
   </div>
   <div style="display:flex;align-items:center;gap:10px;">
     <div class="sync-info"><span class="dot" id="dot"></span><span id="syncTxt">conectando...</span></div>
@@ -219,18 +203,9 @@ textarea{resize:vertical;}
     </div>
     <div id="opsDiv"></div>
     <div id="filaEletricaDiv"></div>
-    <div id="mfDiv" style="display:none;">
-      <div class="sec-title" style="margin-top:20px;color:#7c3aed;border-bottom-color:#7c3aed;">🔍 Montagem Final — Inspeção</div>
-      <div id="mfLista"></div>
-    </div>
   </div>
 </div>
 
-<!-- TABS COLABORADOR -->
-<div id="colTabs" style="display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e5e5e5;display:none;z-index:100;padding:8px 12px;gap:8px;justify-content:center;">
-  <button id="tab-producao" onclick="switchTab('producao')" style="flex:1;padding:10px;border-radius:9px;border:none;background:#1a1a1a;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">▶ Produção</button>
-  <button id="tab-mf" onclick="switchTab('mf')" style="flex:1;padding:10px;border-radius:9px;border:1px solid #7c3aed;background:#fff;color:#7c3aed;font-size:13px;font-weight:600;cursor:pointer;">🔍 Mont. Final <span id="mfBadge" style="display:none;background:#A32D2D;color:#fff;border-radius:99px;padding:0 6px;font-size:11px;margin-left:4px;"></span></button>
-</div>
 
 <div class="toast" id="toast"></div>
 <script>
@@ -245,6 +220,7 @@ let S={colaboradores:[],ops:[],apontamentos:[],modelos:[],nid:1};
 let colab=null,timerIv=null,finalizando=null;
 let _semErro=false,_errosSel=[],_obsErro='';
 let _erroProjeto=null,_obsErroProjeto='';
+let _incompleto=null,_obsIncompleto=''; // finalização da elétrica: painel completo ou faltando componente
 let _itensFaltando=null,_obsItens='';
 let _retrabAtivo={};  // {aptId: {ativo, setores[], obs}}
 const TIPOS_ERRO=['Erro de cabeamento','Componente incorreto','Falta de componente','Erro de montagem','Dano em componente','Erro de identificação','Outro'];
@@ -308,6 +284,7 @@ async function load(){
     const r=await fetch(DB_URL+'.json');
     if(!r.ok)throw new Error();
     const d=await r.json();
+    let repaired=false;
     if(d){
       S=d;
       // Firebase às vezes retorna arrays como objetos {0:...,1:...} — normaliza para array
@@ -318,12 +295,24 @@ async function load(){
         S[k]=base.filter(x=>x!=null&&typeof x==='object');
       });
       if(!S.nid)S.nid=1;
+      // AUTO-REPARO: colabId gravado como TEXTO (troca de montador antiga) → regrava com o ID nativo
+      // do colaborador, para o quadro voltar a aparecer na tela do montador certo.
+      try{
+        const ids=(S.colaboradores||[]).filter(c=>c&&c.id!=null);
+        (S.apontamentos||[]).forEach(a=>{
+          if(!a||a.colabId==null)return;
+          if(ids.some(c=>c.id===a.colabId))return;
+          const alvo=ids.find(c=>String(c.id)===String(a.colabId));
+          if(alvo){a.colabId=alvo.id;a._ts=Date.now();repaired=true;}
+        });
+      }catch(e){}
     }
     // mantém a referência do colaborador atual sincronizada (ex.: horários definidos pelo supervisor)
     if(colab&&S.colaboradores)colab=S.colaboradores.find(c=>c&&c.id===colab.id)||colab;
     setSync(true);
     _dadosCarregados=true;
     aplicarTemaColab();
+    if(repaired){try{await save();}catch(e){}}  // persiste o reparo no Firebase
     return true;
   }catch(e){setSync(false);return false;}
 }
@@ -671,17 +660,8 @@ function renderAll(){
   renderPausasBadge();
   renderSemChapa();
   aplicarTemaColab();
-  const meusApts=S.apontamentos.filter(a=>a&&a.colabId===colab.id&&!a.fim&&a.etapa!=='montagem_final'&&a.tipoRegistro!=='sem_chapa');
+  const meusApts=S.apontamentos.filter(a=>a&&a.colabId===colab.id&&!a.fim&&a.tipoRegistro!=='sem_chapa');
   meusApts.forEach(a=>bindRetrab(a.id));
-  // show MF tab only for the designated MF responsible
-  const isMfResp=((S.mfResponsaveis&&S.mfResponsaveis.includes(colab.id))||(S.mfResponsavel&&S.mfResponsavel===colab.id));
-  const mfPendentes=isMfResp?S.apontamentos.filter(a=>a&&a.etapa==='montagem_final'&&(!a.mf||!a.mf.resultado)).length:0;
-  const tabs=document.getElementById('colTabs');
-  if(tabs)tabs.style.display=(isMfResp||meusApts.length)?'flex':'none';
-  const tabMf=document.getElementById('tab-mf');
-  if(tabMf)tabMf.style.display=isMfResp?'block':'none';
-  const badge=document.getElementById('mfBadge');
-  if(badge){badge.textContent=mfPendentes;badge.style.display=mfPendentes?'inline':'none';}
 }
 
 function renderFilaEletrica(){
@@ -696,7 +676,7 @@ function renderFilaEletrica(){
   // OPs que JÁ têm montagem elétrica registrada (por OP, tolerante a espaços/maiúsculas)
   const opsComEletrica=new Set(S.apontamentos.filter(a=>a&&a.opNum&&a.tipoRegistro!=='sem_chapa'&&a.setor==='eletrica').map(a=>normOp(a.opNum)));
   // OPs que já AVANÇARAM além da elétrica (chegaram na montagem final ou concluíram)
-  const opsAvancadas=new Set(S.apontamentos.filter(a=>a&&a.opNum&&(a.etapa==='montagem_final'||a.etapa==='concluido')).map(a=>normOp(a.opNum)));
+  const opsAvancadas=new Set(S.apontamentos.filter(a=>a&&a.opNum&&(a.etapa==='montagem_final'||a.etapa==='concluido'||a.etapa==='incompleto')).map(a=>normOp(a.opNum)));
   const disponiveis=chapaConcluidos.filter(a=>{
     if(a.eletricaIniciada)return false;                 // marcado no próprio apontamento (dados novos)
     const op=normOp(a.opNum);
@@ -771,13 +751,14 @@ function renderOps(){
   if(!colab)return; // guard: não renderiza sem colaborador selecionado
   const div=document.getElementById('opsDiv');
   const setor=getColabSetor();
-  const meusApts=S.apontamentos.filter(a=>a&&a.colabId===colab.id&&!a.fim&&a.etapa!=='montagem_final'&&a.tipoRegistro!=='sem_chapa');
+  const meusApts=S.apontamentos.filter(a=>a&&a.colabId===colab.id&&!a.fim&&a.tipoRegistro!=='sem_chapa');
+  const meusIncompletos=S.apontamentos.filter(a=>a&&a.colabId===colab.id&&a.etapa==='incompleto');
   const hoje=dataLocalStr(new Date());
-  const finHoje=S.apontamentos.filter(a=>a&&a.colabId===colab.id&&a.fim&&dataLocalStr(a.fim)===hoje&&a.etapa==='concluido'&&a.tipoRegistro!=='sem_chapa');
+  const finHoje=S.apontamentos.filter(a=>a&&a.colabId===colab.id&&a.fim&&dataLocalStr(a.fim)===hoje&&(a.etapa==='concluido'||a.etapa==='incompleto')&&a.tipoRegistro!=='sem_chapa');
   const addArea=document.getElementById('addFormArea');
   if(addArea)addArea.style.display=setor==='eletrica'?'none':'block';
   renderFilaEletrica();
-  if(!meusApts.length&&!finHoje.length){
+  if(!meusApts.length&&!finHoje.length&&!meusIncompletos.length){
     const setorMsg=setor==='eletrica'
       ?'Nenhum quadro em andamento.<br><span style="font-size:12px;">Aguarde quadros liberados da Chapa acima.</span>'
       :setor==='chapa'?'Nenhuma chapa em produção.<br><span style="font-size:12px;">Use o botão acima para adicionar.</span>'
@@ -792,14 +773,10 @@ function renderOps(){
     html+='<div class="sec-title" style="margin-top:20px;">Em andamento ('+meusApts.length+')</div>';
     meusApts.forEach(a=>{html+=renderQuadro(a);});
   }
-  // show quadros waiting in MF queue
-  const mfMeus=S.apontamentos.filter(a=>a&&a.colabId===colab.id&&a.etapa==='montagem_final'&&(!a.mf||!a.mf.resultado));
-  if(mfMeus.length){
-    html+='<div class="sec-title" style="margin-top:20px;color:#7c3aed;border-bottom-color:#7c3aed;">🔍 Aguardando Montagem Final ('+mfMeus.length+')</div>';
-    mfMeus.forEach(a=>{
-      const m2=S.modelos.find(x=>x.id===a.modeloId);
-      html+=`<div class="qcard" style="border-color:#7c3aed;background:#faf5ff;opacity:.85;"><div class="qh"><span class="qnum">OP ${a.opNum||'—'}</span><span class="badge" style="background:#ede9fe;color:#7c3aed;">🔍 Em inspeção</span></div><div style="font-size:13px;font-weight:600;margin-bottom:4px;">${m2?m2.codigo:a.modeloLabel||'—'}</div><div style="font-size:12px;color:#888;">Aguardando inspeção do responsável</div></div>`;
-    });
+  // quadros INCOMPLETOS deste operador (faltou componente) — só ele finaliza
+  if(meusIncompletos.length){
+    html+='<div class="sec-title" style="margin-top:20px;color:#c2410c;border-bottom-color:#c2410c;">⚠ Meus incompletos ('+meusIncompletos.length+')</div>';
+    meusIncompletos.forEach(a=>{html+=renderIncompleto(a);});
   }
   if(finHoje.length){
     html+='<div class="sec-title" style="margin-top:20px;">Finalizados hoje ('+finHoje.length+')</div>';
@@ -811,7 +788,7 @@ function renderOps(){
       const temPrev=prevFin>0;
       const acima=temPrev&&liq>prevFin;
       const corTempo=!temPrev?'#1a1a1a':acima?'#A32D2D':'#1D9E75';
-      html+=`<div class="qcard ${temErro?'feito-erro':'feito'}"><div class="qh"><span class="qnum">OP ${a.opNum||''} — ${a.modeloLabel||''}</span>${temErro?'<span class="badge bbad">⚠ Com erros</span>':'<span class="badge bok">✓ Finalizado</span>'}</div><div class="hora-row"><div class="hora-item">Início: <span>${fmtH(a.inicio)}</span></div><div class="hora-item">Fim: <span>${fmtH(a.fim)}</span></div><div class="hora-item">Tempo: <span style="color:${corTempo};font-weight:700;">${liq}min</span>${temPrev?` <span style="font-size:10px;color:#999;">/ ${prevFin}min</span>`:''}</div></div>${temErro?`<div class="feito-msg erro">⚠ ${a.erros.join(', ')}</div>`:'<div class="feito-msg">✓ Concluído</div>'}${a.itensFaltando?`<div class="itens-falt">⚠ Itens faltando: ${a.obsItensFaltando}</div>`:''}</div>`;
+      html+=`<div class="qcard ${temErro?'feito-erro':'feito'}"><div class="qh"><span class="qnum">OP ${a.opNum||''} — ${a.modeloLabel||''}</span>${a.etapa==='incompleto'?'<span class="badge" style="background:#ffedd5;color:#c2410c;">⚠ Incompleto</span>':temErro?'<span class="badge bbad">⚠ Com erros</span>':'<span class="badge bok">✓ Finalizado</span>'}</div><div class="hora-row"><div class="hora-item">Início: <span>${fmtH(a.inicio)}</span></div><div class="hora-item">Fim: <span>${fmtH(a.fim)}</span></div><div class="hora-item">Tempo: <span style="color:${corTempo};font-weight:700;">${liq}min</span>${temPrev?` <span style="font-size:10px;color:#999;">/ ${prevFin}min</span>`:''}</div></div>${a.etapa==='incompleto'?`<div class="feito-msg" style="color:#c2410c;">⚠ Incompleto — falta: ${String((a.incompleto&&a.incompleto.obs)||'—').replace(/</g,'&lt;')}</div>`:temErro?`<div class="feito-msg erro">⚠ ${a.erros.join(', ')}</div>`:'<div class="feito-msg">✓ Concluído</div>'}${a.itensFaltando?`<div class="itens-falt">⚠ Itens faltando: ${a.obsItensFaltando}</div>`:''}</div>`;
     });
   }
   div.innerHTML=html;
@@ -1174,9 +1151,7 @@ function renderPausasBadge(){
   if(!div||!colab)return;
   const cfg=colab.horarios;
   const defs=[
-    {key:'cafeManha',icon:'☕',nome:'Café da manhã',cfg:cfg&&cfg.cafeManha},
-    {key:'almoco',icon:'🍽️',nome:'Almoço',cfg:cfg&&cfg.almoco},
-    {key:'cafeTarde',icon:'☕',nome:'Café da tarde',cfg:cfg&&cfg.cafeTarde}
+    {key:'almoco',icon:'🍽️',nome:'Almoço',cfg:cfg&&cfg.almoco}
   ];
   const configurados=defs.filter(d=>d.cfg&&d.cfg.inicio&&d.cfg.fim);
   if(!configurados.length){
@@ -1235,9 +1210,7 @@ function aplicarPausasAuto(colaborador){
   if(!colaborador)return false;
   const cfg=colaborador.horarios||{};
   const defs=[
-    {key:'cafeManha',tipo:'intervalo',label:'☕ Café da manhã',cfg:cfg.cafeManha},
-    {key:'almoco',   tipo:'almoco',   label:'🍽️ Almoço',       cfg:cfg.almoco},
-    {key:'cafeTarde',tipo:'intervalo',label:'☕ Café da tarde', cfg:cfg.cafeTarde}
+    {key:'almoco',   tipo:'almoco',   label:'🍽️ Almoço',       cfg:cfg.almoco}
   ];
   const now=new Date();
   const y=now.getFullYear(),mo=now.getMonth(),d=now.getDate();
@@ -1389,7 +1362,7 @@ async function autoPausas(){
 }
 function abrirFinalizar(aptId){
   finalizando={id:aptId};_semErro=false;_errosSel=[];_obsErro='';
-  _erroProjeto=null;_obsErroProjeto='';
+  _erroProjeto=null;_obsErroProjeto='';_incompleto=null;_obsIncompleto='';
   const c=document.getElementById(`fin-${aptId}`);if(c)renderFinPanel(aptId);
 }
 function renderFinPanel(aptId){
@@ -1401,8 +1374,18 @@ function renderFinPanel(aptId){
   const _acima=_temPrev>0&&_liq>_temPrev;
   const _corT=!_temPrev?'#1a1a1a':_acima?'#A32D2D':'#1D9E75';
   const _bgT=!_temPrev?'#f5f5f5':_acima?'#FCEBEB':'#EAF3DE';
+  const _ehChapa=(_apt&&(_apt.setor||getColabSetor())==='chapa');
+  const _blocoInc=_ehChapa?'':`<div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #eee;">
+      <h4 style="margin-bottom:10px;">O painel está completo?</h4>
+      <div class="radio-group">
+        <div class="radio-opt ${_incompleto===false?'sel':''}" onclick="selIncompleto(${aptId},false)"><div><div class="radio-label">✓ Sim, painel completo</div><div class="radio-sub">O quadro fica pronto</div></div></div>
+        <div class="radio-opt ${_incompleto===true?'sel-bad':''}" onclick="selIncompleto(${aptId},true)"><div><div class="radio-label">⚠ Falta componente (incompleto)</div><div class="radio-sub">O tempo fecha agora; você finaliza quando o componente chegar</div></div></div>
+      </div>
+      ${_incompleto===true?`<label>O que está faltando? <span style="color:#A32D2D">*</span></label><textarea id="obsIncompleto-${aptId}" rows="2" placeholder="Ex: falta disjuntor 32A, borne, etiqueta...">${_obsIncompleto}</textarea>`:''}
+    </div>`;
   c.innerHTML=`<div class="fin-panel">
     ${_temPrev?`<div style="background:${_bgT};border-radius:9px;padding:10px 14px;margin-bottom:14px;"><div style="font-size:14px;font-weight:700;color:${_corT};">⏱ Tempo: ${_liq}min</div><div style="font-size:12px;color:${_corT};margin-top:3px;">Previsto: ${_temPrev}min ${_acima?'· Excedeu em '+(_liq-_temPrev)+'min':'· Dentro do previsto'}</div></div>`:''}
+    ${_blocoInc}
     <h4>Como foi a montagem?</h4>
     <div class="radio-group">
       <div class="radio-opt ${_semErro?'sel':''}" onclick="selSemErro(${aptId})"><div><div class="radio-label">✓ Nenhum erro</div><div class="radio-sub">Montagem concluída corretamente</div></div></div>
@@ -1429,18 +1412,24 @@ function renderFinPanel(aptId){
     <button class="btn-cancel-fin" onclick="cancelarFin(${aptId})">Cancelar</button>
   </div>`;
 }
-function selSemErro(id){_semErro=true;_errosSel=[];_obsErro='';renderFinPanel(id);}
-function selComErro(id){_semErro=false;renderFinPanel(id);}
+function _guardarTextosFin(id){
+  const el=document.getElementById(`obsErroFin-${id}`);if(el)_obsErro=el.value;
+  const elp=document.getElementById(`obsErroProjeto-${id}`);if(elp)_obsErroProjeto=elp.value;
+  const eli=document.getElementById(`obsIncompleto-${id}`);if(eli)_obsIncompleto=eli.value;
+}
+function selIncompleto(id,inc){_guardarTextosFin(id);_incompleto=inc;if(!inc)_obsIncompleto='';renderFinPanel(id);}
+function selSemErro(id){_guardarTextosFin(id);_semErro=true;_errosSel=[];_obsErro='';renderFinPanel(id);}
+function selComErro(id){_guardarTextosFin(id);_semErro=false;renderFinPanel(id);}
 function toggleErro(id,tipo){
   _semErro=false;
-  const el=document.getElementById(`obsErroFin-${id}`);if(el)_obsErro=el.value;
+  _guardarTextosFin(id);
   const i=_errosSel.indexOf(tipo);if(i>=0)_errosSel.splice(i,1);else _errosSel.push(tipo);
   renderFinPanel(id);
 }
 function selErroProjeto(id,houve){
   // guarda o que já foi digitado antes de re-renderizar
   const el=document.getElementById(`obsErroFin-${id}`);if(el)_obsErro=el.value;
-  const elp=document.getElementById(`obsErroProjeto-${id}`);if(elp)_obsErroProjeto=elp.value;
+  _guardarTextosFin(id);
   _erroProjeto=houve;
   if(!houve)_obsErroProjeto='';
   renderFinPanel(id);
@@ -1472,12 +1461,20 @@ async function confirmarFin(aptId){
   const el=document.getElementById(`obsErroFin-${aptId}`);
   const obsErro=el?el.value.trim():'';
   const apt=S.apontamentos.find(a=>a&&a.id===aptId);if(!apt||apt.fim)return;
+  const ehChapaFin=((apt.setor||getColabSetor())==='chapa');
+  const elInc=document.getElementById(`obsIncompleto-${aptId}`);if(elInc)_obsIncompleto=elInc.value.trim();
+  if(!ehChapaFin){
+    if(_incompleto===null){toast('Responda se o painel está completo.');return;}
+    if(_incompleto===true&&!_obsIncompleto){toast('Descreva o que está faltando.');return;}
+  }
+  const vaiIncompleto=!ehChapaFin&&_incompleto===true;
+  const obsIncFinal=_obsIncompleto;
   _finalizandoAcao=true;
   try{
 
   // PROTEÇÃO: verifica se outra pessoa já avançou este painel
   const srvApt=await estadoServidor(aptId);
-  if(srvApt&&(srvApt.fim||srvApt.etapa==='montagem_final'||srvApt.etapa==='concluido'||srvApt.etapa==='eletrica')){
+  if(srvApt&&(srvApt.fim||srvApt.etapa==='montagem_final'||srvApt.etapa==='concluido'||srvApt.etapa==='eletrica'||srvApt.etapa==='incompleto')){
     toast('⚠ Este painel já foi atualizado por outra pessoa. Recarregando...');
     finalizando=null;_semErro=false;_errosSel=[];_obsErro='';
     await load();renderAll();
@@ -1500,7 +1497,7 @@ async function confirmarFin(aptId){
     apt.retrabalho=null;
   }
   delete _retrabAtivo[aptId];
-  finalizando=null;_semErro=false;_errosSel=[];_obsErro='';
+  finalizando=null;_semErro=false;_errosSel=[];_obsErro='';_incompleto=null;_obsIncompleto='';
   // roteamento por setor
   const aptSetor=apt.setor||getColabSetor();
   if(aptSetor==='chapa'){
@@ -1508,14 +1505,20 @@ async function confirmarFin(aptId){
     apt._ts=Date.now();
     await save();renderAll();
     toast('✓ Chapa finalizada! Liberado para Montagem Elétrica');
-  } else {
-    apt.etapa='montagem_final';
-    apt.mf={checklist:{},obs:'',resultado:null,inicio:new Date().toISOString()};
+  } else if(vaiIncompleto){
+    // INCOMPLETO: o tempo de montagem fecha agora e o quadro já conta na produção;
+    // quando o componente chegar, o próprio montador finaliza (tempo de retrabalho separado)
+    apt.etapa='incompleto';
+    apt.incompleto={obs:obsIncFinal,em:apt.fim,por:colab.id,retrabalho:null};
     apt._ts=Date.now();
-    await save();renderAll();renderMF();
-    const isMfResp2=((S.mfResponsaveis&&S.mfResponsaveis.includes(colab.id))||(S.mfResponsavel&&S.mfResponsavel===colab.id));
-    toast('Enviado para Montagem Final 🔍');
-    if(isMfResp2)switchTab('mf');
+    await save();renderAll();
+    toast('⚠ Quadro enviado para incompletos');
+  } else {
+    // elétrica concluída = quadro pronto (não existe mais a etapa de Montagem Final)
+    apt.etapa='concluido';
+    apt._ts=Date.now();
+    await save();renderAll();
+    toast('✓ Quadro finalizado!');
   }
 
   } finally {
@@ -1532,261 +1535,84 @@ function startTimer(aptId,apt){
   const el=document.getElementById(`tmr-${aptId}`);
   if(el){const liq=tempoLiquido(apt);el.textContent=`${liq}min trabalhados`;}
 }
-const MF_CHECKLIST=[
-  {id:'inspecao_visual', label:'Feita a inspeção visual geral?', icon:'👁️'},
-  {id:'medidas_chicote', label:'Todas as medidas do chicote de força/comando estavam OK?', icon:'📏'},
-  {id:'limpeza_aspirador', label:'Feita a limpeza do painel com aspirador?', icon:'🧹'},
-  {id:'carcaca', label:'Carcaça sem arranhado, defeito de pintura ou furação errada?', icon:'🔲'},
-  {id:'furacoes_pintadas', label:'Todas as furações estão pintadas?', icon:'🎨'},
-  {id:'fixacao', label:'Possui os elementos de fixação em bom estado? (arruela, parafuso e porca)', icon:'🔩'},
-  {id:'erro_ligacao', label:'Sem erro de ligação?', icon:'🔌'},
-  {id:'bitolas', label:'Cabos (bitolas) atendem a carga (corrente) a que são submetidos?', icon:'⚡'},
-  {id:'neutros', label:'Todos os neutros foram reconectados após a bipagem?', icon:'🔗'},
-  {id:'checklists_preenchidos', label:'Todos os checklists estavam corretamente preenchidos?', icon:'📋'},
-  {id:'protecoes_acrilico', label:'Foram colocadas as proteções de acrílico onde necessário?', icon:'🛡️'},
-  {id:'contatos', label:'Verificado se há contato invertido ou mal encaixado?', icon:'🔍'},
-  {id:'duplo_check', label:'Duplo check (CPU, módulo, contatos auxiliares, régua de borne e relés)', icon:'✔️'},
-  {id:'ops_apontadas', label:'OPs foram apontadas?', icon:'📝'},
-  {id:'obs_revisadas', label:'Todas as observações foram revisadas?', icon:'📄'},
-];
-
-let _mfEstado={};
-let _mfIniciado=new Set(); // {aptId: {checklist:{id:true/false}, obs}}
-
-async function iniciarMontagemFinal(aptId){
-  _mfIniciado.add(aptId);
-  if(!_mfEstado[aptId])_mfEstado[aptId]={checklist:{},obs:''};
-  // grava o horário de início da INSPEÇÃO (persistido, só se ainda não houver)
-  const apt=S.apontamentos.find(a=>a&&a.id===aptId);
-  if(apt){
-    if(!apt.mf)apt.mf={};
-    if(!apt.mf.inicioInspecao){
-      apt.mf.inicioInspecao=new Date().toISOString();
-      apt._ts=Date.now();
-      await save();
-    }
-  }
-  renderMF();
+// ══════════ INCOMPLETOS (faltou componente na montagem elétrica) ══════════
+// O quadro já conta na produção no dia em que foi para incompleto. Quando o componente chega,
+// o MESMO montador inicia a finalização: esse tempo é contado à parte, como retrabalho do incompleto.
+function minRetrabIncompleto(apt){
+  const r=apt&&apt.incompleto&&apt.incompleto.retrabalho;
+  if(!r||!r.inicio)return 0;
+  const ini=new Date(r.inicio).getTime(),fim=r.fim?new Date(r.fim).getTime():Date.now();
+  return (isNaN(ini)||isNaN(fim)||fim<=ini)?0:Math.round((fim-ini)/60000);
 }
-// ══════════ PAINÉIS INCOMPLETOS na Montagem Final ══════════
-let _mfMarcandoInc=new Set();
-let _marcandoIncompleto=false;
-let _resolvendoIncompleto=false;
-async function confirmarIncompleto(aptId){
-  if(_marcandoIncompleto)return;
-  const apt=S.apontamentos.find(a=>a&&a.id===aptId);
-  if(!apt)return;
-  const ta=document.getElementById('mfIncObs-'+aptId);
-  const obs=ta?ta.value.trim():'';
-  _marcandoIncompleto=true;
+function _fmtMinCurto(m){return m>=60?Math.floor(m/60)+'h '+(m%60)+'min':m+'min';}
+function renderIncompleto(a){
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const m=S.modelos.find(x=>x&&x.id===a.modeloId);
+  const inc=a.incompleto||{};
+  const r=inc.retrabalho;
+  const desde=inc.em||a.fim;
+  const emRetrab=!!(r&&r.inicio&&!r.fim);
+  return `<div class="qcard" style="border-color:#ea580c;background:#fff7ed;">
+    <div class="qh"><span class="qnum">OP ${esc(a.opNum||'—')}</span>
+      <span class="badge" style="background:#ffedd5;color:#c2410c;">${emRetrab?'🔧 Finalizando':'⚠ Incompleto'}</span></div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px;">${esc(m?m.codigo:(a.modeloLabel||'—'))}</div>
+    <div style="font-size:13px;color:#9a3412;background:#fff;border:1px solid #fed7aa;border-radius:8px;padding:8px 10px;margin-bottom:8px;"><strong>Falta:</strong> ${esc(inc.obs||'—')}</div>
+    <div style="font-size:11px;color:#888;margin-bottom:10px;">Incompleto desde ${fmtD(desde)} ${fmtH(desde)}</div>
+    ${emRetrab?`<div class="timer-box" style="background:#ffedd5;">
+        <div><div class="timer-txt rtmr" data-id="${a.id}" style="color:#c2410c;">${_fmtMinCurto(minRetrabIncompleto(a))}</div><div class="timer-liq">Tempo de retrabalho (separado)</div></div>
+        <div style="font-size:11px;color:#888;">Início: ${fmtH(r.inicio)}</div>
+      </div>
+      <button class="btn-confirmar" onclick="finalizarIncompleto(${a.id})">✓ Finalizar quadro</button>
+      <button class="btn-cancelar" onclick="cancelarRetrabIncompleto(${a.id})">Cancelar (ainda não chegou)</button>`
+    :`<button class="btn-confirmar" style="background:#ea580c;" onclick="iniciarRetrabIncompleto(${a.id})">▶ Componente chegou — iniciar finalização</button>`}
+  </div>`;
+}
+let _acaoIncompleto=false;
+async function iniciarRetrabIncompleto(id){
+  if(_acaoIncompleto)return;
+  const apt=S.apontamentos.find(a=>a&&a.id===id);
+  if(!apt||apt.etapa!=='incompleto'||apt.colabId!==colab.id)return;
+  _acaoIncompleto=true;
   try{
-    apt.mf=Object.assign({},apt.mf,{incompleto:true,obsIncompleto:obs,marcadoIncompletoEm:new Date().toISOString(),marcadoIncompletoPor:colab.id});
+    if(!apt.incompleto)apt.incompleto={obs:'',em:apt.fim,por:apt.colabId};
+    apt.incompleto.retrabalho={inicio:new Date().toISOString(),fim:null,min:0};
     apt._ts=Date.now();
-    _mfMarcandoInc.delete(aptId);
-    renderAll();
-    toast('Painel movido para incompletos ⚠');
-    await save();
-    renderAll();
-  } finally { _marcandoIncompleto=false; }
+    renderAll();toast('🔧 Retrabalho do incompleto iniciado');
+    await save();renderAll();
+  }finally{_acaoIncompleto=false;}
 }
-async function resolverIncompleto(aptId){
-  if(_resolvendoIncompleto)return;
-  const apt=S.apontamentos.find(a=>a&&a.id===aptId);
-  if(!apt||!apt.mf)return;
-  _resolvendoIncompleto=true;
+async function cancelarRetrabIncompleto(id){
+  if(_acaoIncompleto)return;
+  const apt=S.apontamentos.find(a=>a&&a.id===id);
+  if(!apt||apt.etapa!=='incompleto'||!apt.incompleto)return;
+  if(!confirm('Cancelar a finalização? O tempo de retrabalho contado agora será descartado.'))return;
+  _acaoIncompleto=true;
   try{
-    apt.mf.incompleto=false;
+    apt.incompleto.retrabalho=null;apt._ts=Date.now();
+    renderAll();await save();renderAll();
+  }finally{_acaoIncompleto=false;}
+}
+async function finalizarIncompleto(id){
+  if(_acaoIncompleto)return;
+  const apt=S.apontamentos.find(a=>a&&a.id===id);
+  if(!apt||apt.etapa!=='incompleto'||!apt.incompleto||!apt.incompleto.retrabalho)return;
+  _acaoIncompleto=true;
+  try{
+    // proteção: outra aba/aparelho já finalizou?
+    const srv=await estadoServidor(id);
+    if(srv&&srv.etapa&&srv.etapa!=='incompleto'){toast('⚠ Este quadro já foi finalizado. Recarregando...');await load();renderAll();return;}
+    const agora=new Date().toISOString();
+    apt.incompleto.retrabalho.fim=agora;
+    apt.incompleto.retrabalho.min=minRetrabIncompleto(apt);
+    apt.incompleto.finalizadoEm=agora;
+    apt.etapa='concluido';
     apt._ts=Date.now();
-    renderAll();
-    toast('Painel voltou para a inspeção ✅');
-    await save();
-    renderAll();
-  } finally { _resolvendoIncompleto=false; }
+    renderAll();toast('✓ Quadro finalizado! Retrabalho: '+_fmtMinCurto(apt.incompleto.retrabalho.min));
+    await save();renderAll();
+  }finally{_acaoIncompleto=false;}
 }
-function renderMfIncompletos(incompletos,div){
-  if(!incompletos||!incompletos.length)return;
-  const esc=s=>String(s||'').replace(/</g,'&lt;');
-  const sec=document.createElement('div');
-  sec.style.cssText='margin-top:18px;border-top:2px solid #fed7aa;padding-top:14px;';
-  sec.innerHTML='<div style="font-size:15px;font-weight:800;color:#c2410c;margin-bottom:4px;">⚠ Painéis incompletos ('+incompletos.length+')</div>'
-    +'<div style="font-size:12px;color:#888;margin-bottom:10px;">Aguardando o item que falta. Quando o item chegar, toque em "Item chegou" para o painel voltar à fila de inspeção.</div>';
-  div.appendChild(sec);
-  incompletos.forEach(apt=>{
-    const m=S.modelos.find(x=>x&&x.id===apt.modeloId);
-    const autor=S.colaboradores.find(x=>x&&x.id===apt.colabId);
-    const card=document.createElement('div');
-    card.className='mf-card';
-    card.style.cssText='border-left:4px solid #ea580c;';
-    card.innerHTML='<div class="mf-header"><div><div class="mf-title">OP '+(apt.opNum||'—')+'</div>'
-      +'<div style="font-size:12px;color:#888;">'+(m?m.codigo:apt.modeloLabel||'—')+'</div>'
-      +'<div style="font-size:11px;color:#aaa;margin-top:2px;">Montado por: '+(autor?autor.nome:'—')+'</div></div>'
-      +'<span class="badge" style="background:#ffedd5;color:#c2410c;">⚠ Incompleto</span></div>'
-      +((apt.mf&&apt.mf.obsIncompleto)?'<div style="font-size:13px;color:#9a3412;background:#fff7ed;border-radius:6px;padding:8px 10px;margin-top:8px;"><strong>Falta:</strong> '+esc(apt.mf.obsIncompleto)+'</div>':'');
-    const btn=document.createElement('button');
-    btn.className='btn-start';btn.style.cssText='background:#16a34a;margin-top:12px;';
-    btn.textContent='✅ Item chegou — voltar para inspeção';
-    btn.addEventListener('click',function(){resolverIncompleto(apt.id);});
-    card.appendChild(btn);
-    sec.appendChild(card);
-  });
-}
-
-function renderMF(){
-  const div=document.getElementById('mfLista');
-  if(!div)return;
-  const isMfResp=((S.mfResponsaveis&&S.mfResponsaveis.includes(colab.id))||(S.mfResponsavel&&S.mfResponsavel===colab.id));
-  if(!isMfResp){div.innerHTML='<p class="empty">Você não é o responsável pela Montagem Final.</p>';return;}
-  // SOMENTE quadros em montagem final aguardando inspeção
-  const mfApts=S.apontamentos.filter(a=>a&&a.etapa==='montagem_final'&&(!a.mf||!a.mf.resultado)&&!(a.mf&&a.mf.incompleto));
-  const incompletos=S.apontamentos.filter(a=>a&&a.etapa==='montagem_final'&&a.mf&&a.mf.incompleto&&!a.mf.resultado);
-  const badge=document.getElementById('mfBadge');
-  const tabs=document.getElementById('colTabs');
-  if(tabs)tabs.style.display=mfApts.length||incompletos.length||S.apontamentos.filter(a=>a&&a.colabId===colab.id&&!a.fim&&a.etapa!=='montagem_final'&&a.tipoRegistro!=='sem_chapa').length?'flex':'none';
-  if(badge){const nb=mfApts.length+incompletos.length;badge.textContent=nb;badge.style.display=nb?'inline':'none';}
-  if(!mfApts.length&&!incompletos.length){div.innerHTML='<p class="empty" style="padding:20px 0;">Nenhum quadro aguardando inspeção.</p>';return;}
-  div.innerHTML='';
-  if(!mfApts.length){const _p=document.createElement('p');_p.className='empty';_p.style.cssText='padding:10px 0;';_p.textContent='Nenhum quadro aguardando inspeção.';div.appendChild(_p);}
-  mfApts.forEach(apt=>{
-    const m=S.modelos.find(x=>x.id===apt.modeloId);
-    const autor=S.colaboradores.find(x=>x.id===apt.colabId);
-    const iniciado=_mfIniciado.has(apt.id)||(apt.mf&&apt.mf.inicioInspecao&&!apt.mf.fim);
-    const card=document.createElement('div');
-    card.className='mf-card';
-    card.id='mf-card-'+apt.id;
-
-    if(!iniciado){
-      // ── CARD FECHADO: só cabeçalho + botão Iniciar Montagem Final ──
-      card.innerHTML=`<div class="mf-header">
-        <div><div class="mf-title">OP ${apt.opNum||'—'}</div>
-          <div style="font-size:12px;color:#888;">${m?m.codigo:apt.modeloLabel||'—'}</div>
-          <div style="font-size:11px;color:#aaa;margin-top:2px;">Montado por: ${autor?autor.nome:'—'}</div></div>
-        <span class="badge" style="background:#ede9fe;color:#7c3aed;">🔍 Aguardando inspeção</span>
-      </div>`;
-      const btn=document.createElement('button');
-      btn.className='btn-start';
-      btn.style.cssText='background:#7c3aed;margin-top:12px;';
-      btn.textContent='🔍 Iniciar Montagem Final';
-      btn.addEventListener('click',function(){iniciarMontagemFinal(apt.id);});
-      card.appendChild(btn);
-      if(_mfMarcandoInc.has(apt.id)){
-        const box=document.createElement('div');
-        box.style.cssText='margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:10px;';
-        box.innerHTML='<label style="font-size:12px;color:#9a3412;font-weight:600;">O que está faltando neste painel?</label>';
-        const ta=document.createElement('textarea');
-        ta.id='mfIncObs-'+apt.id;
-        ta.style.cssText='width:100%;min-height:52px;margin-top:4px;padding:8px;border:1px solid #ddd;border-radius:6px;font-family:inherit;box-sizing:border-box;';
-        ta.placeholder='Ex.: falta disjuntor, borne, etiqueta...';
-        box.appendChild(ta);
-        const linha=document.createElement('div');linha.style.cssText='display:flex;gap:8px;margin-top:8px;';
-        const conf=document.createElement('button');conf.className='btn-start';conf.style.cssText='background:#ea580c;flex:1;margin-top:0;';conf.textContent='⚠ Mover para incompletos';
-        conf.addEventListener('click',function(){confirmarIncompleto(apt.id);});
-        const canc=document.createElement('button');canc.style.cssText='background:#eee;color:#333;border:none;border-radius:8px;padding:0 16px;cursor:pointer;';canc.textContent='Cancelar';
-        canc.addEventListener('click',function(){_mfMarcandoInc.delete(apt.id);renderMF();});
-        linha.append(conf,canc);box.appendChild(linha);
-        card.appendChild(box);
-      } else {
-        const btnInc=document.createElement('button');
-        btnInc.style.cssText='width:100%;margin-top:8px;background:#fff;color:#ea580c;border:1px solid #ea580c;border-radius:8px;padding:10px;font-weight:600;cursor:pointer;';
-        btnInc.textContent='⚠ Item faltando (incompleto)';
-        btnInc.addEventListener('click',function(){_mfMarcandoInc.add(apt.id);renderMF();});
-        card.appendChild(btnInc);
-      }
-      div.appendChild(card);
-      return;
-    }
-
-    // ── CARD ABERTO: checklist + observações + aprovar/reprovar ──
-    if(!_mfEstado[apt.id])_mfEstado[apt.id]={checklist:{},obs:''};
-    const est=_mfEstado[apt.id];
-    card.innerHTML=`<div class="mf-header">
-      <div><div class="mf-title">OP ${apt.opNum||'—'}</div>
-        <div style="font-size:12px;color:#888;">${m?m.codigo:apt.modeloLabel||'—'}</div>
-        <div style="font-size:11px;color:#aaa;margin-top:2px;">Montado por: ${autor?autor.nome:'—'}</div></div>
-      <span class="badge" style="background:#ede9fe;color:#7c3aed;">🔍 Em inspeção</span>
-    </div>
-    ${apt.mf&&apt.mf.inicioInspecao?`<div style="font-size:12px;color:#7c3aed;font-weight:600;margin-bottom:8px;">⏱ Em inspeção há ${Math.max(0,Math.round((Date.now()-new Date(apt.mf.inicioInspecao))/60000))}min (desde ${new Date(apt.mf.inicioInspecao).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})})</div>`:''}
-    <div style="font-size:12px;color:#888;margin-bottom:12px;">Verifique cada item antes de aprovar o quadro</div>`;
-
-    const cl=document.createElement('div');cl.className='checklist';
-    MF_CHECKLIST.forEach(item=>{
-      const row=document.createElement('div');
-      const val=est.checklist[item.id];
-      row.className='check-item'+(val===true?' ok':val===false?' nok':'');
-      row.innerHTML=`<span class="check-icon">${item.icon}</span>
-        <span class="check-label">${item.label}</span>
-        <span class="check-status">${val===true?'✓ OK':val===false?'✗ NOK':'—'}</span>`;
-      row.addEventListener('click',function(){
-        const cur=est.checklist[item.id];
-        est.checklist[item.id]=cur===true?false:cur===false?undefined:true;
-        renderMF();
-      });
-      cl.appendChild(row);
-    });
-    card.appendChild(cl);
-
-    const obsDiv=document.createElement('div');obsDiv.className='mf-obs';
-    obsDiv.innerHTML='<label>Observações (opcional)</label>';
-    const ta=document.createElement('textarea');
-    ta.rows=2;ta.placeholder='Registre observações da inspeção...';ta.value=est.obs||'';
-    ta.style.cssText='width:100%;font-size:13px;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-family:inherit;';
-    ta.addEventListener('input',function(){est.obs=this.value;});
-    obsDiv.appendChild(ta);
-    card.appendChild(obsDiv);
-
-    const btns=document.createElement('div');btns.style.cssText='margin-top:12px;';
-    const btnAp=document.createElement('button');btnAp.className='btn-aprovar';btnAp.textContent='✓ Finalizar inspeção';
-    btnAp.style.width='100%';
-    btnAp.addEventListener('click',function(){finalizarMF(apt.id);});
-    btns.append(btnAp);
-    card.appendChild(btns);
-    div.appendChild(card);
-  });
-  renderMfIncompletos(incompletos,div);
-}
-
-async function finalizarMF(aptId){
-  const apt=S.apontamentos.find(a=>a&&a.id===aptId);if(!apt)return;
-  // PROTEÇÃO: se o servidor já tem uma decisão para este painel, não sobrescreve
-  const srvApt=await estadoServidor(aptId);
-  if(srvApt&&srvApt.mf&&srvApt.mf.resultado){
-    toast('⚠ Este painel já foi finalizado por outra pessoa. Recarregando...');
-    await load();renderAll();renderMF();
-    return;
-  }
-  const est=_mfEstado[aptId]||{checklist:{},obs:''};
-  // itens marcados como NOK ficam REGISTRADOS no checklist (o responsável corrige e aprova mesmo assim)
-  const nok=MF_CHECKLIST.filter(i=>est.checklist[i.id]===false).map(i=>i.label);
-  if(!apt.mf)apt.mf={};
-  apt.mf.checklist=est.checklist;
-  apt.mf.obs=est.obs;
-  apt.mf.itensCorrigidos=nok;           // guarda o que estava NOK e foi corrigido na própria MF
-  apt.mf.resultado='aprovado';          // sempre aprovado — o retrabalho é feito na própria MF
-  apt.mf.fim=new Date().toISOString();
-  apt.etapa='concluido';
-  apt._ts=Date.now();
-  _mfIniciado.delete(aptId);
-  await save();renderAll();renderMF();
-  toast(nok.length?('✓ Finalizado! '+nok.length+' item(ns) corrigido(s) na inspeção'):'✓ Quadro aprovado na inspeção!');
-}
-
-function switchTab(tab){
-  const prod=document.getElementById('opsDiv');
-  const mf=document.getElementById('mfDiv');
-  const t1=document.getElementById('tab-producao');
-  const t2=document.getElementById('tab-mf');
-  if(tab==='producao'){
-    if(prod)prod.style.display='block';
-    if(mf)mf.style.display='none';
-    if(t1){t1.style.background='#1a1a1a';t1.style.color='#fff';t1.style.border='none';}
-    if(t2){t2.style.background='#fff';t2.style.color='#7c3aed';t2.style.border='1px solid #7c3aed';}
-  } else {
-    if(prod)prod.style.display='none';
-    if(mf)mf.style.display='block';
-    if(t1){t1.style.background='#fff';t1.style.color='#1a1a1a';t1.style.border='1px solid #ddd';}
-    if(t2){t2.style.background='#7c3aed';t2.style.color='#fff';t2.style.border='none';}
-    renderMF();
-  }
-}
+// atualiza os cronômetros de retrabalho na tela
+setInterval(()=>{document.querySelectorAll('.rtmr').forEach(el=>{const a=S.apontamentos.find(x=>x&&String(x.id)===el.dataset.id);if(a)el.textContent=_fmtMinCurto(minRetrabIncompleto(a));});},15000);
 
 function abrirSupervisor(){
   const url=window.location.href.replace(/colaborador[^/]*\.html.*/,'supervisor.html');

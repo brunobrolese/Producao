@@ -15,6 +15,10 @@ body{font-family:system-ui,sans-serif;background:#f5f5f3;color:#1a1a1a;font-size
 .nav{display:flex;gap:0;padding:0 18px;flex-wrap:wrap;background:#fff;border-bottom:1px solid #e5e5e5;}
 .nav button{font-size:12px;padding:10px 14px;border:none;border-bottom:2px solid transparent;background:transparent;color:#888;cursor:pointer;font-weight:500;margin-bottom:-1px;}
 .nav button.active{color:#1a1a1a;border-bottom-color:#1a1a1a;}
+.nav button{font-size:13px;font-weight:600;}
+.nav-sub{display:flex;gap:6px;padding:8px 18px;flex-wrap:wrap;background:#fafafa;border-bottom:1px solid #eee;}
+.nav-sub button{font-size:12px;padding:6px 12px;border:1px solid #e5e5e5;border-radius:99px;background:#fff;color:#666;cursor:pointer;font-weight:500;}
+.nav-sub button.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a;}
 .content{padding:16px 18px 48px;}
 .page{display:none;} .page.active{display:block;}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px;}
@@ -139,7 +143,7 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
     <h1>Gerenciamento de Produção</h1>
     <span class="badge-sup">SUPERVISOR</span>
     <span id="autoSyncInfo" style="font-size:11px;color:#5a9;margin-left:6px;white-space:nowrap;cursor:help;"></span>
-    <span style="font-size:9px;color:#888;margin-left:4px;">v131</span>
+    <span style="font-size:9px;color:#888;margin-left:4px;">v132</span>
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
     <span style="font-size:12px;color:#888;">📅</span>
@@ -186,39 +190,10 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
 
 <!-- APP -->
 <div id="appScreen" style="display:none;">
-  <div class="nav">
-    <button class="active" onclick="nav('dash',this)">Dashboard</button>
-    <button onclick="nav('central',this)">🧭 Central</button>
-    <button onclick="nav('live',this)">🔴 Tempo Real</button>
-    <button onclick="nav('ops',this)">Ordens de Produção</button>
-    <button onclick="nav('apt',this)">Apontamentos</button>
-    <button onclick="nav('mod',this)">Modelos</button>
-    <button onclick="nav('col',this)">Colaboradores</button>
-    <button onclick="nav('mes',this)">Visão Mensal</button>
-    <button onclick="nav('previsao',this)">🔮 Previsão</button>
-    <button onclick="nav('firstpass',this)">✅ First Pass</button>
-    <button onclick="nav('tempos',this)">⏱ Tempos</button>
-    <button onclick="nav('prod',this)">📊 Produtividade</button>
-    <button onclick="nav('oper',this)">🎯 Operadores</button>
-    <button onclick="nav('rel',this)">📄 Relatório</button>
-    <button onclick="nav('ana',this)">🔎 Análise de Erros</button>
-    <button onclick="nav('obs',this)">📝 Observações</button>
-    <button onclick="nav('analise',this)">📈 Análise do Mês</button>
-    <button onclick="nav('pedidos',this)">📦 Pedidos</button>
-    <button onclick="nav('gd',this)">📋 GD Diário</button>
-    <button onclick="nav('cfg',this)">⚙ Config</button>
-  </div>
+  <div class="nav" id="navGrupos"></div>
+  <div class="nav-sub" id="navSub"></div>
 
   <div class="content">
-
-    <!-- CENTRAL DE PRODUÇÃO -->
-    <div id="page-central" class="page">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
-        <h2 style="margin:0;">🧭 Central de Produção</h2>
-        <button onclick="renderCentral()" style="padding:7px 14px;border:none;border-radius:8px;background:#eef2f7;color:#555;font-size:13px;font-weight:700;cursor:pointer;">↻ Atualizar</button>
-      </div>
-      <div id="central-out"></div>
-    </div>
 
     <!-- OPERADORES -->
     <div id="page-oper" class="page">
@@ -244,7 +219,6 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
       <!-- MF (gol) -->
       <div id="dash-content-mf">
         <div class="metrics" id="m-dash-mf"></div>
-        <div class="card"><h3>📋 Status das OPs em aberto</h3><div id="dash-ops"></div></div>
         <div style="display:grid;grid-template-columns:1fr;gap:12px;">
           <div class="card">
             <h3>📈 Quadros aprovados por dia — últimos 14 dias</h3>
@@ -339,25 +313,6 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
     </div>
 
     <!-- OPS -->
-    <div id="page-ops" class="page">
-      <div class="card"><h3>➕ Nova Ordem de Produção</h3>
-        <div class="frow3">
-          <div><label>Número da OP</label><input id="opNum" placeholder="OP-001"/></div>
-          <div><label>Modelo do painel</label><input id="opModelo" placeholder="QD-200A"/></div>
-          <div><label>Qtd. de quadros</label><input type="number" id="opQtd" min="1" placeholder="1"/></div>
-        </div>
-        <div class="frow">
-          <div><label>Prazo de entrega</label><input type="date" id="opPrazo"/></div>
-          <div><label>Observações</label><input id="opObs" placeholder="Opcional..."/></div>
-        </div>
-        <div class="frow">
-          <div><label>Seu nome (quem está cadastrando)</label><input id="opCadastroNome" placeholder="Ex: Bruno"/></div>
-        </div>
-        <button class="btn" onclick="addOP()">Cadastrar OP</button>
-        <div id="opMsg" style="font-size:12px;margin-top:8px;min-height:16px;"></div>
-      </div>
-      <div class="card"><h3>📋 Ordens cadastradas</h3><div id="ops-lista"></div></div>
-    </div>
 
     <!-- COLABORADORES -->
     <!-- APONTAMENTOS -->
@@ -573,20 +528,6 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
       <div id="gd-conteudo"></div>
     </div>
 
-    <!-- PEDIDOS -->
-    <div id="page-pedidos" class="page">
-      <div style="font-size:13px;color:#666;margin-bottom:12px;">Suba a planilha de pedidos para ver, por mês, o que está pronto e cruzar com a produção do sistema. Suba a versão atualizada todo dia.</div>
-      <div class="card" style="border-top:3px solid #2563eb;">
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-          <label class="btn" style="background:#2563eb;cursor:pointer;margin:0;">📤 Carregar planilha (.xlsx)
-            <input type="file" accept=".xlsx,.xls,.csv" onchange="carregarPlanilhaPedidos(this)" style="display:none;"/>
-          </label>
-          <span id="pedStatus" style="font-size:13px;color:#666;"></span>
-        </div>
-      </div>
-      <div id="pedidos-conteudo"></div>
-    </div>
-
     <!-- ANÁLISE DE ERROS -->
     <div id="page-ana" class="page">
       <div style="font-size:13px;color:#666;margin-bottom:14px;">Análise mensal dos erros por categoria, com plano de ação para corrigi-los.</div>
@@ -737,7 +678,6 @@ function msg(id,txt,tipo){const el=document.getElementById(id);if(!el)return;el.
 function fmtH(iso){if(!iso)return'—';return new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
 function fmtD(iso){if(!iso)return'—';const d=iso.includes('T')?dataLocalStr(iso):iso;const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`;}
 function fmtDH(iso){if(!iso)return'—';const d=new Date(iso);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
-function dur(a,b){if(!a||!b)return null;return Math.round((new Date(b)-new Date(a))/60000);}
 function td(){return dataLocalStr(new Date());}
 
 // ── FILTRO DE DATA GLOBAL ──
@@ -839,7 +779,6 @@ function tempoLiquido(apt){
 
 // PRODUÇÃO (regra do Bruno): painel conta como produzido quando a MONTAGEM ELÉTRICA é concluída
 function _ehEletricaConcluida(a){return !!(a&&a.tipoRegistro!=='sem_chapa'&&(a.setor==='eletrica'||a.setor==='geral'||!a.setor)&&a.fim);}
-function _mesmaOP(x,y){const nx=String(x==null?'':x).trim().toLowerCase(),ny=String(y==null?'':y).trim().toLowerCase();return !!nx&&nx===ny;}
 // segunda-feira (data local YYYY-MM-DD) da semana de uma data/ISO
 function _semanaIni(x){if(!x)return '';const d=(x instanceof Date)?x:new Date(x);if(isNaN(d))return '';const ini=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);ini.setDate(ini.getDate()-((ini.getDay()+6)%7));return dataLocalStr(ini);}
 function _semanasRange(temFiltro){
@@ -1109,6 +1048,7 @@ function showApp(){
   if(!loginAutenticado){mostrarLogin();return;}
   document.getElementById('setupScreen').style.display='none';
   document.getElementById('appScreen').style.display='block';
+  try{renderMenu(currentPage);}catch(e){}
   document.getElementById('mFiltro').value=td().substring(0,7);
   document.getElementById('mFiltro').addEventListener('input',renderMes);
   document.getElementById('mMeta').addEventListener('input',renderMes);
@@ -1148,7 +1088,6 @@ setInterval(async()=>{
   const y=window.scrollY;
   if(currentPage==='dash')renderDash();
   else if(currentPage==='live')renderLivePage();
-  else if(currentPage==='ops')renderOPs();
   window.scrollTo(0,y);
 },10000);
 
@@ -1405,16 +1344,41 @@ async function converterReprovados(){
   toast('🔧 '+reprovados.length+' quadro(s) regularizado(s)');
   if(currentPage==='dash')renderApt();
 }
+// ── MENU EM GRUPOS: cada grupo junta telas do mesmo assunto como sub-abas ──
+const NAV_GRUPOS=[
+  {id:'producao',lbl:'🏭 Produção',abas:[['dash','📊 Dashboard'],['live','🔴 Tempo Real'],['apt','🗂 Apontamentos']]},
+  {id:'desempenho',lbl:'🎯 Desempenho',abas:[['prod','📊 Produtividade'],['oper','🎯 Operadores'],['tempos','⏱ Tempos'],['previsao','🔮 Previsão']]},
+  {id:'qualidade',lbl:'✅ Qualidade',abas:[['firstpass','✅ First Pass'],['ana','🔎 Análise de Erros'],['rel','📄 Relatório'],['obs','📝 Observações']]},
+  {id:'gestao',lbl:'📋 Gestão',abas:[['gd','📋 GD Diário'],['analise','📈 Análise do Mês'],['mes','📅 Visão Mensal']]},
+  {id:'cadastros',lbl:'⚙ Cadastros',abas:[['mod','🧱 Modelos'],['col','👥 Colaboradores'],['cfg','⚙ Config']]},
+];
+function _navGrupoDe(id){return NAV_GRUPOS.find(g=>g.abas.some(a=>a[0]===id))||NAV_GRUPOS[0];}
+function _navUltima(gid){try{return (JSON.parse(localStorage.getItem('navUltima')||'{}')||{})[gid];}catch(e){return null;}}
+function _navGuardar(gid,id){try{const o=JSON.parse(localStorage.getItem('navUltima')||'{}')||{};o[gid]=id;localStorage.setItem('navUltima',JSON.stringify(o));}catch(e){}}
+function renderMenu(idAtivo){
+  const g=_navGrupoDe(idAtivo);
+  const ng=document.getElementById('navGrupos'),ns=document.getElementById('navSub');
+  if(!ng||!ns)return;
+  ng.innerHTML=NAV_GRUPOS.map(x=>`<button class="${x.id===g.id?'active':''}" onclick="navGrupo('${x.id}')">${x.lbl}</button>`).join('');
+  ns.innerHTML=g.abas.map(([id,lbl])=>`<button data-aba="${id}" class="${id===idAtivo?'active':''}" onclick="nav('${id}',this)">${lbl}</button>`).join('');
+  try{const ac=S&&S.tema&&S.tema.accent;if(ac){const b=ng.querySelector('button.active');if(b)b.style.borderBottomColor=ac;const sb=ns.querySelector('button.active');if(sb){sb.style.background=ac;sb.style.borderColor=ac;}}}catch(e){}
+}
+function navGrupo(gid){
+  const g=NAV_GRUPOS.find(x=>x.id===gid)||NAV_GRUPOS[0];
+  const ult=_navUltima(gid);
+  const id=(ult&&g.abas.some(a=>a[0]===ult))?ult:g.abas[0][0];
+  nav(id);
+}
 function nav(id,btn){
+  if(!document.getElementById('page-'+id))id='dash';
+  renderMenu(id);
+  _navGuardar(_navGrupoDe(id).id,id);
+  btn=document.querySelector('#navSub button[data-aba="'+id+'"]');
   currentPage=id;
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
-  btn.classList.add('active');
   if(id==='dash')renderDash();
-  if(id==='central'){renderCentral();load().then(()=>{try{var p=autoSyncPull();if(p&&p.then)p.then(renderCentral);}catch(e){}try{gdLoad().then(renderCentral);}catch(e){renderCentral();}});}
   if(id==='live')renderLivePage();
-  if(id==='ops'){load().then(renderOPs);}
   if(id==='apt'){load().then(renderApt);}
   if(id==='cfg'){renderThemeGrid();popularExpediente();renderReprovadosInfo();}
   if(id==='mod'){load().then(renderModelos);}
@@ -1429,7 +1393,6 @@ function nav(id,btn){
   if(id==='obs')renderObservacoes();
   if(id==='ana')popularAnaMeses();
   if(id==='analise'){popularAnaliseMeses();renderAnaliseMes();}
-  if(id==='pedidos')renderPedidos();
   if(id==='gd'){gdLoad().then(renderGD);}
 }
 
@@ -2116,122 +2079,9 @@ async function salvarEdicaoModelo(id){
 }
 
 /* ── OPs ── */
-async function addOP(){
-  const num=document.getElementById('opNum').value.trim();
-  const modelo=document.getElementById('opModelo').value.trim();
-  const qtd=parseInt(document.getElementById('opQtd').value)||1;
-  const prazo=document.getElementById('opPrazo').value;
-  const obs=document.getElementById('opObs').value.trim();
-  if(!num||!modelo){msg('opMsg','Preencha número e modelo.','bad');return;}
-  if(S.ops.find(o=>o&&o.num===num)){msg('opMsg','OP já cadastrada.','bad');return;}
-  const _nomeCad=(document.getElementById('opCadastroNome')?document.getElementById('opCadastroNome').value.trim():'');
-  if(_nomeCad)try{localStorage.setItem('opCadastroNome',_nomeCad);}catch(e){}
-  S.ops.push({id:uid(),num,modelo,qtd,prazo,obs,status:'aberta',criadoEm:new Date().toISOString(),criadoPor:_nomeCad});
-  ['opNum','opModelo','opObs','opPrazo'].forEach(i=>document.getElementById(i).value='');
-  document.getElementById('opQtd').value='';
-  await save();msg('opMsg','OP cadastrada!','ok');renderOPs();
-}
 
-function fmtDataHora(iso){if(!iso)return'';const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
-function renderOPs(){
-  const div=document.getElementById('ops-lista');if(!div)return;
-  const _nmEl=document.getElementById('opCadastroNome');if(_nmEl&&!_nmEl.value){try{_nmEl.value=localStorage.getItem('opCadastroNome')||'';}catch(e){}}
-  if(!S.ops.length){div.innerHTML='<p class="empty">Nenhuma OP cadastrada.</p>';return;}
-  const ab=S.ops.filter(o=>o&&o.status==='aberta'),conc=S.ops.filter(o=>o&&o.status==='concluida');
-  let html='';
-  if(ab.length){
-    html+='<div class="sep">Em aberto ('+ab.length+')</div>';
-    ab.forEach(op=>{
-      const fin=S.apontamentos.filter(a=>_ehEletricaConcluida(a)&&_mesmaOP(a.opNum,op.num)).length;
-      const pct=Math.round((fin/op.qtd)*100);
-      const venc=op.prazo&&op.prazo<td();
-      html+=`<div class="op-card"><div class="op-hd">
-        <div><div style="font-size:14px;font-weight:700;">${op.num}</div>
-          <div style="font-size:12px;color:#888;">${op.modelo} · ${op.qtd} quadro${op.qtd>1?'s':''}</div>
-          ${op.prazo?`<div style="font-size:11px;color:${venc?'#A32D2D':'#bbb'};">Entrega: ${fmtD(op.prazo)}</div>`:''}
-          ${op.obs?`<div style="font-size:11px;color:#bbb;">${op.obs}</div>`:''}
-          ${op.criadoEm?`<div style="font-size:10px;color:#c9c9c9;margin-top:2px;">📝 Cadastrada em ${fmtDataHora(op.criadoEm)}${op.criadoPor?' · por '+String(op.criadoPor).replace(/</g,'&lt;'):''}</div>`:''}
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          ${venc?'<span class="badge bbad">Atrasada</span>':''}
-          <span class="badge ${pct===100?'bok':pct>0?'bwarn':'bgray'}">${fin}/${op.qtd}</span>
-          ${pct===100?`<button class="btn-green" onclick="concluirOP(${op.id})">✓ Concluir</button>`:''}
-          <button class="btn-sm" onclick="remOP(${op.id})">✕</button>
-        </div></div>
-        <div class="prow"><span class="plbl">Progresso</span><div class="pwrap"><div class="pfill2" style="width:${pct}%"></div></div><span style="font-size:11px;color:#888;min-width:32px;text-align:right;">${pct}%</span></div>
-        ${renderAponTabela(op)}</div>`;
-    });
-  }
-  if(conc.length){
-    html+='<div class="sep" style="margin-top:16px;">Concluídas ('+conc.length+')</div>';
-    conc.forEach(op=>{html+=`<div class="op-card" style="opacity:.6;"><div class="op-hd"><div><div style="font-size:14px;font-weight:700;">✓ ${op.num}</div><div style="font-size:12px;color:#888;">${op.modelo}</div></div><button class="btn-sm" onclick="remOP(${op.id})">✕</button></div></div>`;});
-  }
-  div.innerHTML=html;
-}
 
-function renderAponTabela(op){
-  const apts=S.apontamentos.filter(a=>a&&a.tipoRegistro!=='sem_chapa'&&_mesmaOP(a.opNum,op.num));
-  if(!apts.length)return'<div style="font-size:12px;color:#bbb;margin-top:6px;">Nenhum apontamento ainda.</div>';
 
-  const rows=apts.map(a=>{
-    const c=S.colaboradores.find(x=>x.id===a.colabId);
-    const liq=tempoLiquido(a);
-    const pausas=(a.pausas||[]).filter(p=>p.fim).length;
-    const obs=a.observacoes||[];
-    const erros=a.erros||[];
-    const pausado=estaPausado(a);
-
-    let statusBadge='';
-    if(a.fim){statusBadge=erros.length?'<span class="badge bbad">⚠ Com erros</span>':'<span class="badge bok">✓ Finalizado</span>';}
-    else if(pausado){statusBadge='<span class="badge bpause">⏸ Pausado</span>';}
-    else if(a.inicio){statusBadge='<span class="badge bwarn">▶ Em andamento</span>';}
-    else{statusBadge='<span class="badge bgray">Aguardando</span>';}
-
-    // observações em pills
-    let obsHtml='—';
-    if(obs.length){
-      obsHtml=obs.map(o=>`<span class="obs-pill" title="${o.texto}">${o.texto.substring(0,40)}${o.texto.length>40?'...':''}</span>`).join('');
-    }
-
-    // erros
-    let erroHtml='—';
-    if(erros.length){
-      erroHtml=erros.map(e=>`<span class="obs-pill erro">${e}</span>`).join('');
-      if(a.obsErro)erroHtml+=`<div style="font-size:11px;color:#A32D2D;margin-top:3px;font-style:italic;">${a.obsErro}</div>`;
-    }
-
-    // pausas detalhadas
-    let pausaHtml='—';
-    if((a.pausas||[]).length){
-      pausaHtml=(a.pausas||[]).map((p,i)=>`<span class="obs-pill">Pausa ${i+1}: ${fmtH(p.inicio)}${p.fim?' → '+fmtH(p.fim):' (em pausa)'}</span>`).join('');
-    }
-
-    return`<tr>
-      <td style="font-size:12px;">${SETOR_ETAPA_LBL[a.setor||'eletrica']||a.setor||'—'}</td>
-      <td style="font-size:12px;">${c?c.nome:'—'}</td>
-      <td style="font-size:12px;">${fmtDH(a.inicio)}</td>
-      <td style="font-size:12px;">${a.fim?fmtDH(a.fim):statusBadge}</td>
-      <td style="font-size:12px;font-weight:600;">${liq?liq+'min':'—'}</td>
-      <td style="font-size:12px;">${pausas||'—'}</td>
-      <td>${obsHtml}</td>
-      <td>${erroHtml}</td>
-      <td><button class="btn-sm" style="color:#A32D2D;border-color:#A32D2D;padding:3px 8px;" onclick="excluirApontamento(${a.id})">✕</button></td>
-    </tr>`;
-  }).join('');
-
-  return`<div style="margin-top:10px;overflow-x:auto;">
-    <table>
-      <thead><tr>
-        <th>Setor</th><th>Colaborador</th><th>Início</th><th>Fim / Status</th>
-        <th>Tempo líquido</th><th>Pausas</th><th>Observações</th><th>Erros</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-  </div>`;
-}
-
-async function concluirOP(id){S.ops=S.ops.map(o=>o.id===id?{...o,status:'concluida'}:o);await save();renderOPs();}
-async function remOP(id){_opsExcluidos.add(id);S.ops=S.ops.filter(o=>o&&o.id!==id);S.apontamentos=S.apontamentos.filter(a=>a&&a.opId!==id);await save();renderOPs();}
 
 /* ── COLABORADORES ── */
 async function salvarMfResponsaveis(){
@@ -2252,7 +2102,6 @@ async function salvarMfResponsaveis(){
 }
 
 // manter compatibilidade com código antigo
-async function salvarMfResponsavel(){await salvarMfResponsaveis();}
 
 function popularSeletorMF(){
   if(!S.mfResponsaveis)S.mfResponsaveis=S.mfResponsavel?[S.mfResponsavel]:[];
@@ -2831,36 +2680,9 @@ function renderDashMF(){
     <div class="metric"><div class="lbl">⚡ Produção ${temFiltro?"no período":"no mês"}</div><div class="val ${pc}">${prodM.length}</div><div class="sub">elétrica concluída · meta ${meta} · ${pct}%<div class="pbar"><div class="pfill ${pc==='ok'?'':pc}" style="width:${Math.min(pct,100)}%"></div></div></div></div>
     <div class="metric"><div class="lbl">✅ Aprovados na MF ${temFiltro?"no período":"no mês"}</div><div class="val ok">${aptM.length}</div><div class="sub">inspeção concluída</div></div>
     <div class="metric"><div class="lbl">🔍 Aguardando MF</div><div class="val" style="color:#7c3aed;">${emMF}</div><div class="sub">na fila</div></div>
-    <div class="metric"><div class="lbl">OPs abertas</div><div class="val">${S.ops.filter(o=>o&&o.status==='aberta').length}</div><div class="sub">ordens ativas</div></div>
     <div class="metric"><div class="lbl">🔧 Corrigidos na MF</div><div class="val ${corrigidosMes?'warn':''}">${corrigidosMes}</div><div class="sub">quadros no mês</div></div>
     <div class="metric"><div class="lbl">Retrabalhos</div><div class="val ${aptM.filter(a=>a.retrabalho&&a.retrabalho.setores&&a.retrabalho.setores.length).length?'bad':''}">${aptM.filter(a=>a.retrabalho&&a.retrabalho.setores&&a.retrabalho.setores.length).length}</div><div class="sub">no mês</div></div>`;
 
-  const dops=document.getElementById('dash-ops');
-  const ab=S.ops.filter(o=>o&&o.status==='aberta');
-  if(dops){
-    if(!ab.length){dops.innerHTML='<p class="empty">Nenhuma OP em aberto.</p>';}
-    else dops.innerHTML=ab.map(op=>{
-      const aptsOp=S.apontamentos.filter(a=>a&&a.tipoRegistro!=='sem_chapa'&&_mesmaOP(a.opNum,op.num));
-      const emChapa=aptsOp.filter(a=>a.setor==='chapa'&&!a.fim).length;
-      const emEletrica=aptsOp.filter(a=>a.setor!=='chapa'&&!a.fim).length;
-      const emMFop=aptsOp.filter(a=>a.etapa==='montagem_final'&&(!a.mf||!a.mf.resultado)).length;
-      const concluidos=aptsOp.filter(a=>_ehEletricaConcluida(a)).length;
-      const venc=op.prazo&&op.prazo<hoje;
-      return`<div style="margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-          <span style="font-weight:700;">${op.num} <span style="font-weight:400;color:#888;">— ${op.modelo}</span></span>
-          <span style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${venc?'<span class="badge bbad">Atrasada</span>':''}
-            ${emChapa?`<span class="badge" style="background:#fce7f3;color:#db2777;">🔧 ${emChapa} Chapa</span>`:''}
-            ${emEletrica?`<span class="badge bwarn">⚡ ${emEletrica} Elétrica</span>`:''}
-            ${emMFop?`<span class="badge" style="background:#ede9fe;color:#7c3aed;">🔍 ${emMFop} MF</span>`:''}
-            ${concluidos?`<span class="badge bok">⚡ ${concluidos} montados</span>`:''}
-          </span>
-        </div>
-        <div class="pbar" style="height:6px;"><div class="pfill" style="width:${op.qtd?Math.min(Math.round((concluidos/op.qtd)*100),100):0}%"></div></div>
-      </div>`;
-    }).join('');
-  }
   renderGraficos();
 }
 
@@ -4567,13 +4389,6 @@ function producaoPorMesAno(ano){
   (S.apontamentos||[]).forEach(a=>{if(!a||a.tipoRegistro==='sem_chapa'||!ehEle(a)||!a.fim)return;const s=dataLocalStr(a.fim);if(!s||(+s.slice(0,4))!==ano)return;const m=(+s.slice(5,7))-1;if(m>=0&&m<12)arr[m]++;});
   return arr;
 }
-function _bizDaysMes(ano,mesIdx){
-  const totalDias=new Date(ano,mesIdx+1,0).getDate();const hoje=new Date();
-  const ehAtual=(hoje.getFullYear()===ano&&hoje.getMonth()===mesIdx);
-  let total=0,elapsed=0;
-  for(let dd=1;dd<=totalDias;dd++){const dow=new Date(ano,mesIdx,dd).getDay();if(dow===0||dow===6)continue;total++;if(ehAtual&&dd<=hoje.getDate())elapsed++;}
-  return {total,elapsed:ehAtual?elapsed:total,ehAtual};
-}
 function _bizDaysBetween(ano,m,d1,d2){const last=new Date(ano,m+1,0).getDate();d1=Math.max(1,d1);d2=Math.min(last,d2);let n=0;for(let d=d1;d<=d2;d++){const dow=new Date(ano,m,d).getDay();if(dow!==0&&dow!==6)n++;}return n;}
 // data de entrega de um pedido, normalizada para ms (os dois formatos de PCP guardam diferente)
 function _pedEntregaMs(p){
@@ -4697,269 +4512,12 @@ function renderPrevisao(){
   }
 }
 // ── CENTRAL DE PRODUÇÃO (visão única do dia + mês) ──
-function _pedEnvioMs(p){
-  if(!p)return null;
-  const parseBR=s=>{const m=String(s||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?new Date(+m[3],+m[2]-1,+m[1],12,0,0).getTime():null;};
-  if(typeof p.envio==='number'&&isFinite(p.envio))return p.envio;
-  const v=parseBR(p.dataEnvio); if(v!=null)return v;
-  return null;
-}
-function _centGdOcorr(e){
-  const out=[];const push=(tipo,txt)=>out.push({tipo,detalhe:(txt&&String(txt).trim())?String(txt).trim().slice(0,160):''});
-  if(!e)return out;
-  if(e.seguranca==='acidente')push('Acidente',e.segurancaNota||'sem detalhe');
-  if(e.scrap==='sim')push('Scrap',e.scrapDetalhe);
-  if(e.retrabalho==='sim')push('Retrabalho',e.retrabalhoDetalhe);
-  if(e.faltaMaterial==='sim')push('Falta de material',e.faltaMaterialDetalhe);
-  if(e.erroprojeto==='sim')push('Erro de projeto',((e.errosProjetoTipos&&e.errosProjetoTipos.length?e.errosProjetoTipos.join(', '):'')+(e.erroprojetoDetalhe?' - '+e.erroprojetoDetalhe:'')));
-  if(e.paineisReprovados==='sim')push('Reprovados',e.paineisReprovadosDetalhe);
-  if(e.materialRisco==='sim')push('Risco de material',e.materialRiscoDetalhe);
-  if(e.pedidoRisco==='sim')push('Risco de pedido atrasar',e.pedidoRiscoDetalhe);
-  if(e.kaizen==='sim')push('Kaizen',e.kaizenDetalhe);
-  if(Number(e.horasNaoPlanejadas)>0)push('Horas não planejadas',e.horasNaoPlanejadas+'h'+(e.horasNaoPlanejadasDetalhe?' - '+e.horasNaoPlanejadasDetalhe:''));
-  return out;
-}
-function _centCfg(){try{return JSON.parse(localStorage.getItem('centCfg')||'{}')||{};}catch(e){return {};}}
-function _centSet(k,v){try{const c=_centCfg();c[k]=v;localStorage.setItem('centCfg',JSON.stringify(c));}catch(e){}renderCentral();}
-function renderCentral(){
-  const out=document.getElementById('central-out'); if(!out)return;
-  const esc=s=>_gdEsc(s);
-  const hoje=new Date(),ano=hoje.getFullYear(),cur=hoje.getMonth();
-  const hojeStr=dataLocalStr(hoje);
-  const hojeStart=new Date(ano,cur,hoje.getDate(),0,0,0).getTime();
-  const ehEle=a=>(a.setor==='eletrica'||a.setor==='geral'||!a.setor);
-  const apts=(S.apontamentos||[]).filter(a=>a&&a.tipoRegistro!=='sem_chapa');
-  const cfg=_centCfg();
-  const tab=cfg.tab||'hoje';
-  const diasSel=(cfg.dias!=null&&cfg.dias!=='')?String(cfg.dias):'0';
-  // janela do período (aba Hoje)
-  let winIni,winLabel,winN=0;
-  if(diasSel==='mes'){winIni=new Date(ano,cur,1);winLabel='este mês';}
-  else{winN=parseInt(diasSel,10)||0;const back=winN>0?winN-1:0;winIni=new Date(ano,cur,hoje.getDate()-back);winLabel=(winN===0?'hoje':'últimos '+winN+' dias');}
-  const winIniStr=dataLocalStr(winIni);
-  const inWin=x=>{const s=dataLocalStr(x);return s&&s>=winIniStr&&s<=hojeStr;};
-  const bizWin=Math.max(1,_bizCount(winIni.getTime(),new Date(ano,cur,hoje.getDate(),12,0,0).getTime()));
-  // PCP
-  const g=(typeof gdLoadPCP==='function'?gdLoadPCP():null);
-  const peds=(g&&Array.isArray(g.pedidos)&&g.pedidos.length)?g.pedidos:null;
-  // produção elétrica
-  const real=producaoPorMesAno(ano);const realCur=real[cur];
-  const prodWin=apts.filter(a=>ehEle(a)&&a.fim&&inWin(a.fim)).length;
-  const mediaWin=Math.round(prodWin/bizWin*10)/10;
-  // ritmo + projeção do mês
-  const completos=[];for(let m=0;m<cur;m++)completos.push(real[m]);
-  const comDados=completos.filter(v=>v>0);
-  const base=comDados.length?Math.round(comDados.slice(-3).reduce((s,x)=>s+x,0)/Math.min(3,comDados.length)):0;
-  const lastCur=new Date(ano,cur+1,0).getDate();
-  const bizElapsed=_bizDaysBetween(ano,cur,1,hoje.getDate());
-  const bizTotal=_bizDaysBetween(ano,cur,1,lastCur);
-  const bizRem=_bizDaysBetween(ano,cur,hoje.getDate()+1,lastCur);
-  const rateDaily=bizElapsed>0?(realCur/bizElapsed):(bizTotal>0?base/bizTotal:0);
-  const projMes=Math.max(realCur,Math.round(realCur+rateDaily*bizRem));
-  const capRestante=projMes-realCur;
-  // PCP buckets
-  let prontos=0,aFazer=0,emProd=0,montEle=0,montFin=0,demandaMes=0;
-  let saemHoje=[],atrasados=[];
-  if(peds){peds.forEach(p=>{const c=pcpCat(p.status);if(c==='cancelado')return;
-    if(c==='concluido')prontos++;else{aFazer++;if(c==='producao')emProd++;else if(c==='montagem')montEle++;else if(c==='final')montFin++;}
-    const env=_pedEnvioMs(p);if(env!=null&&dataLocalStr(new Date(env))===hojeStr&&c!=='concluido')saemHoje.push(p);
-    const e=_pedEntregaMs(p);if(c!=='concluido'&&e!=null){const d=new Date(e);if(d.getFullYear()===ano&&d.getMonth()===cur)demandaMes++;if(e<hojeStart)atrasados.push(p);}
-  });}
-  const saldoMes=capRestante-demandaMes;
-  // First Pass (mês atual)
-  let fpTxt='—',fpCor='#888',fpSub='sem planilha';
-  if(_fpBlocks&&_fpBlocks.length){const token=_MESC[cur]+'/'+ano;let b=_fpBlocks.find(x=>x&&x.periodo===token)||_fpBlocks[0];const mont=(b.montadores||[]).filter(m=>m.total>0);const tT=mont.reduce((s,m)=>s+m.total,0),tP=mont.reduce((s,m)=>s+m.prim,0);if(tT>0){const fp=Math.round(tP/tT*1000)/10;fpTxt=fp.toFixed(1).replace('.',',')+'%';fpCor=fp>=70?'#15803d':fp>=50?'#d97706':'#dc2626';fpSub=esc(b.periodo)+' · '+tP+'/'+tT;}}
-  // entregues no período = quadros com montagem ELÉTRICA apontada (elétrica é o fim do processo)
-  const prodList=apts.filter(a=>ehEle(a)&&a.fim&&inWin(a.fim));
-  const envWin=peds?peds.filter(p=>{const e=_pedEnvioMs(p);return e!=null&&inWin(new Date(e));}):[];
-  // GD — último registro
-  const ents=((_gd&&_gd.entries)||[]).filter(e=>e&&e.data).sort((a,b)=>(a.data||'').localeCompare(b.data||''));
-  const ult=ents.length?ents[ents.length-1]:null;
-  const gdOcorr=_centGdOcorr(ult);
-  const n2=((_gd&&_gd.n2)||{})[ult?ult.data:'']||null;
-  const n2acoes=(n2&&Array.isArray(n2.acoes))?n2.acoes.filter(a=>a&&(a.descricao||'').trim()):[];
-  // helpers visuais (estilo leve)
-  const tile=(lbl,val,cor,sub)=>'<div style="background:#fff;border:1px solid #eceef1;border-radius:12px;padding:12px 14px;"><div style="font-size:11px;color:#8a8f98;font-weight:700;text-transform:uppercase;letter-spacing:.03em;">'+lbl+'</div><div style="font-size:27px;font-weight:800;line-height:1.15;'+(cor?'color:'+cor+';':'')+'">'+val+'</div>'+(sub?'<div style="font-size:11px;color:#9aa0a6;margin-top:2px;">'+sub+'</div>':'')+'</div>';
-  const sec=(titulo,inner,accent)=>'<div style="background:#fff;border:1px solid #eceef1;'+(accent?'border-left:3px solid '+accent+';':'')+'border-radius:12px;padding:14px 16px;margin-top:12px;"><h3 style="margin:0 0 8px;font-size:15px;">'+titulo+'</h3>'+inner+'</div>';
-  const grid=inner=>'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">'+inner+'</div>';
-  const linhaPed=p=>{const e=_pedEntregaMs(p);const ed=e!=null?new Date(e).toLocaleDateString('pt-BR'):'';return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid #f2f2f2;flex-wrap:wrap;"><div style="min-width:0;"><strong style="font-size:13px;">OP '+esc(p.op||'—')+'</strong> <span style="font-size:12px;color:#999;">ped '+esc(p.pedido||'—')+'</span> <span style="font-size:11px;color:#aaa;">'+esc((p.descricao||p.desc||'').slice(0,50))+'</span></div><span style="font-size:12px;font-weight:700;color:#555;">'+esc(p.status||'')+(ed?' · 📅 '+ed:'')+'</span></div>';};
-
-  // ===== cabeçalho + sub-abas =====
-  const diaSemana=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'][hoje.getDay()];
-  const dataTxt=String(hoje.getDate()).padStart(2,'0')+'/'+String(cur+1).padStart(2,'0')+'/'+ano;
-  const upd=(typeof _fmtSyncTs==='function')?_fmtSyncTs(_autoPcpTs):'';
-  const stab=(id,txt)=>'<button onclick="_centSet(\'tab\',\''+id+'\')" style="padding:9px 15px;border:none;background:none;font-size:13px;font-weight:'+(tab===id?'800':'600')+';color:'+(tab===id?'#2563eb':'#8a8f98')+';border-bottom:2px solid '+(tab===id?'#2563eb':'transparent')+';margin-bottom:-2px;cursor:pointer;white-space:nowrap;">'+txt+'</button>';
-  let h='';
-  h+='<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;"><div style="font-size:14px;color:#555;font-weight:700;text-transform:capitalize;">'+diaSemana+', '+dataTxt+'</div><div style="font-size:12px;color:#999;">'+(upd?('🔄 PCP '+upd):(peds?'':'PCP não carregado'))+'</div></div>';
-  h+='<div style="display:flex;gap:2px;border-bottom:2px solid #eceef1;margin-bottom:14px;overflow-x:auto;">'+stab('hoje','📅 Hoje')+stab('mes','🔮 Mês')+stab('pedidos','📦 Pedidos')+stab('cap','⏱ Capacidade')+'</div>';
-
-  // ===== conteúdo por sub-aba =====
-  if(tab==='hoje'){
-    const chip=(v,txt)=>{const on=diasSel===v;return '<button onclick="_centSet(\'dias\',\''+v+'\')" style="padding:5px 12px;border:1px solid '+(on?'#2563eb':'#dde1e6')+';background:'+(on?'#2563eb':'#fff')+';color:'+(on?'#fff':'#555')+';border-radius:99px;font-size:12px;font-weight:700;cursor:pointer;">'+txt+'</button>';};
-    h+='<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">'+chip('0','Hoje')+chip('5','5 dias')+chip('10','10 dias')+chip('15','15 dias')+chip('mes','Mês')+'</div>';
-    h+=grid(tile('⚡ Produzidos',prodWin,'#2563eb',winLabel+' · elétrica concluída')
-      +tile('📈 Média diária',String(mediaWin).replace('.',','),'#1a1a1a','painéis/dia útil ('+bizWin+' dias)')
-      +tile('🚚 Enviados',envWin.length,'#15803d',winLabel+' · PCP (data de envio)')
-      +tile('✅ First Pass',fpTxt,fpCor,fpSub));
-    let entInner='';
-    if(prodList.length||envWin.length){
-      entInner='<div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:6px;"><div><span style="font-size:24px;font-weight:800;color:#2563eb;">'+prodList.length+'</span> <span style="font-size:12px;color:#888;">quadros prontos (elétrica apontada)</span></div>'+(envWin.length?'<div><span style="font-size:24px;font-weight:800;color:#15803d;">'+envWin.length+'</span> <span style="font-size:12px;color:#888;">enviados (PCP)</span></div>':'')+'</div>';
-      if(prodList.length){const ops=prodList.slice().sort((a,b)=>(new Date(b.fim))-(new Date(a.fim))).slice(0,24).map(a=>{const m=(S.modelos||[]).find(x=>x&&x.id===a.modeloId);return 'OP '+esc(a.opNum||'—')+(m||a.modeloLabel?' <span style="color:#aaa;">'+esc(m?m.codigo:a.modeloLabel)+'</span>':'');}).join(' · ');entInner+='<div style="font-size:12px;color:#777;line-height:1.7;">'+ops+(prodList.length>24?' …':'')+'</div>';}
-    } else entInner='<p class="empty" style="padding:4px 2px;margin:0;">Nada apontado na elétrica no período.</p>';
-    h+=sec('📦 Prontos — elétrica concluída ('+winLabel+')',entInner,'#2563eb');
-    let gdInner='';
-    if(ult){
-      if(gdOcorr.length)gdInner+='<div style="font-size:12px;color:#888;font-weight:700;margin-bottom:4px;">Ocorrências / problemas</div><ul style="margin:0 0 10px;padding-left:18px;font-size:13px;line-height:1.6;">'+gdOcorr.map(o=>'<li><strong>'+esc(o.tipo)+'</strong>'+(o.detalhe?': '+esc(o.detalhe):'')+'</li>').join('')+'</ul>';
-      else gdInner+='<div style="font-size:13px;color:#15803d;margin-bottom:8px;">✓ Sem ocorrências no dia.</div>';
-      if(n2acoes.length)gdInner+='<div style="font-size:12px;color:#888;font-weight:700;margin-bottom:4px;">Ações do N2</div><ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.6;">'+n2acoes.slice(0,12).map(a=>'<li>'+esc(a.descricao)+(a.responsavel?' <span style="color:#999;">— '+esc(a.responsavel)+'</span>':'')+(a.status?' <span style="font-size:11px;color:#2563eb;">['+esc(a.status)+']</span>':'')+'</li>').join('')+'</ul>';
-      if(n2&&n2.escalada&&n2.escalada.trim())gdInner+='<div style="font-size:13px;color:#b45309;margin-top:8px;">⬆ Escalada N2: '+esc(n2.escalada.trim())+'</div>';
-    } else gdInner='<p class="empty" style="padding:4px 2px;margin:0;">Nenhum registro de GD ainda.</p>';
-    h+=sec('📋 GD — '+(ult?gdFmtData(ult.data):'sem registro'),gdInner,'#6d28d9');
-  }
-  else if(tab==='mes'){
-    const pct=projMes>0?Math.min(100,Math.round(realCur/projMes*100)):0;
-    h+=grid(tile('📅 No mês ('+_MESC[cur]+')',realCur,'#1a1a1a','montagem elétrica')
-      +tile('🔮 Projeção',projMes,'#2563eb','no ritmo atual')
-      +tile('📈 Ritmo',base+'/mês','#1a1a1a','média últimos meses')
-      +tile('🏁 Faltam',bizRem+' dias','#b45309','úteis p/ fechar o mês'));
-    let inner='<div style="height:20px;background:#eef2f7;border-radius:99px;overflow:hidden;margin-bottom:8px;"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#2563eb,#3b82f6);"></div></div>';
-    inner+='<div style="font-size:13px;color:#555;line-height:1.55;">Realizado <strong>'+realCur+'</strong>, projeção de fechar com <strong style="color:#2563eb;">~'+projMes+'</strong> ('+pct+'% já feito). Faltam ~<strong>'+Math.max(0,capRestante)+'</strong> nos <strong>'+bizRem+'</strong> dias úteis restantes.';
-    if(peds)inner+=' Demanda do PCP com entrega em '+_MESC[cur]+': <strong>'+demandaMes+'</strong> — '+(saldoMes>=0?'<strong style="color:#15803d;">o ritmo cobre (folga de '+saldoMes+')</strong>.':'<strong style="color:#b91c1c;">faltariam '+Math.abs(saldoMes)+'</strong>.');
-    inner+='</div>';
-    h+=sec('🔮 Previsibilidade do mês',inner,'#2563eb');
-  }
-  else if(tab==='pedidos'){
-    if(peds){
-      h+=grid(tile('🚚 Saem hoje',saemHoje.length,'#2563eb','envio = hoje')
-        +tile('✅ Prontos',prontos,'#15803d','faturado/estoque')
-        +tile('🔧 A fazer',aFazer,'#b45309',montEle+' elé · '+emProd+' prod · '+montFin+' MF')
-        +tile('⏰ Atrasados',atrasados.length,atrasados.length?'#b91c1c':'#15803d','entrega vencida'));
-      if(saemHoje.length)h+=sec('🚚 Saem hoje ('+saemHoje.length+')',saemHoje.slice(0,15).map(linhaPed).join('')+(saemHoje.length>15?'<div style="font-size:12px;color:#999;padding-top:6px;">+ '+(saemHoje.length-15)+' outros</div>':''),'#2563eb');
-      if(atrasados.length){atrasados.sort((a,b)=>(_pedEntregaMs(a)||0)-(_pedEntregaMs(b)||0));h+=sec('⏰ Atrasados ('+atrasados.length+')',atrasados.slice(0,15).map(linhaPed).join('')+(atrasados.length>15?'<div style="font-size:12px;color:#999;padding-top:6px;">+ '+(atrasados.length-15)+' outros</div>':''),'#b91c1c');}
-    } else h+=sec('📦 Pedidos','<p class="empty" style="padding:4px 2px;margin:0;">PCP ainda não carregado. Assim que o fluxo rodar (ou você importar na aba 📦 Pedidos), aparece aqui.</p>');
-  }
-  else if(tab==='cap'){
-    if(peds)h+=_centCapacidade(peds,ano,cur,hoje);
-    else h+=sec('⏱ Capacidade','<p class="empty" style="padding:4px 2px;margin:0;">Precisa do PCP carregado pra calcular as horas necessárias × disponíveis.</p>');
-  }
-
-  out.innerHTML=h;
-}
 // config editável da capacidade (persistida no navegador)
-function _capCfg(){try{return JSON.parse(localStorage.getItem('capCfg')||'{}')||{};}catch(e){return {};}}
-function _capSet(k,v){try{const c=_capCfg();if(v===''||v==null)delete c[k];else c[k]=v;localStorage.setItem('capCfg',JSON.stringify(c));}catch(e){}renderCentral();}
-function _bizCount(d1ms,d2ms){let n=0;const d=new Date(d1ms);d.setHours(12,0,0,0);const end=new Date(d2ms);end.setHours(12,0,0,0);while(d<=end){const dow=d.getDay();if(dow!==0&&dow!==6)n++;d.setDate(d.getDate()+1);}return n;}
 // mediana de um array numérico
-function _mediana(arr){const v=(arr||[]).filter(x=>typeof x==='number'&&x>0).sort((a,b)=>a-b);if(!v.length)return 0;const n=v.length;return n%2?v[(n-1)/2]:Math.round((v[n/2-1]+v[n/2])/2);}
 // aproveitamento (líquido ÷ bruto) da montagem elétrica — quanto da hora paga vira montagem
-function _aprovEle(){
-  let sl=0,sb=0;
-  (S.apontamentos||[]).forEach(a=>{
-    if(!a||a.tipoRegistro==='sem_chapa')return;
-    if(a.tempoManual!=null&&a.tempoManual!==''&&!isNaN(a.tempoManual))return; // tempo corrigido na mão: bruto não é comparável
-    const s=(a.setor==='geral')?'eletrica':a.setor; if(s!=='eletrica')return;
-    if(!a.inicio||!a.fim)return;
-    const ini=new Date(a.inicio).getTime(),fim=new Date(a.fim).getTime();
-    if(isNaN(ini)||isNaN(fim)||fim<=ini)return;
-    const bruto=(fim-ini)/60000, liq=tempoLiquido(a);
-    if(bruto>0&&liq>0&&liq<=bruto){sb+=bruto;sl+=liq;}
-  });
-  return sb>0?Math.round(sl/sb*100):null;
-}
 // demanda (horas) dos quadros que ainda precisam de montagem elétrica × capacidade dos montadores
 // Dois cenários: META (tempo-padrão = cluster rápido) e REALISTA (tempo mediano real por modelo).
 // Capacidade é convertida p/ horas líquidas (× fator de eficiência) p/ comparar na mesma moeda.
-function _centCapacidade(peds,ano,cur,hoje){
-  const esc=s=>_gdEsc(s);
-  const normC=s=>String(s==null?'':s).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9]/g,'');
-  // modelos com tempo-padrão (meta) e tempo real (mediano dos apontamentos daquele modelo)
-  const modList=(S.modelos||[]).filter(m=>m&&tempoModeloSetor(m,'eletrica')>0)
-    .map(m=>({cod:normC(m.codigo),codigo:m.codigo||'—',meta:tempoModeloSetor(m,'eletrica'),real:_mediana(_temposReais(m.id,'eletrica'))}))
-    .filter(m=>m.cod.length>=4).sort((a,b)=>b.cod.length-a.cod.length);
-  // medianas globais p/ estimar os que não casam com modelo
-  const medMetaMin=_mediana((S.modelos||[]).map(m=>tempoModeloSetor(m,'eletrica')));
-  const reaisAll=[];(S.apontamentos||[]).forEach(a=>{if(a&&a.tipoRegistro!=='sem_chapa'&&(a.setor==='eletrica'||a.setor==='geral')&&a.fim){const t=tempoLiquido(a);if(t>0)reaisAll.push(t);}});
-  const medRealMin=_mediana(reaisAll)||medMetaMin;
-  // quadros que faltam fazer na elétrica = ainda não passaram pela montagem elétrica
-  const demandaCats={aguardando:1,producao:1,montagem:1};
-  let quadros=0,minMeta=0,minReal=0,casados=0,estim=0;const porMod={};
-  (peds||[]).forEach(p=>{const c=pcpCat(p.status);if(!demandaCats[c])return;
-    const qtd=Number(p.qtd)||1;quadros+=qtd;
-    const hay=normC((p.descricao||p.desc||'')+' '+(p.grupo||'')+' '+(p.op||'')+' '+(p.chicotes||''));
-    let hit=null;for(const m of modList){if(m.cod&&hay.indexOf(m.cod)>=0){hit=m;break;}}
-    let uMeta,uReal;
-    if(hit){uMeta=hit.meta;uReal=hit.real>0?hit.real:(medRealMin>0?medRealMin:hit.meta);casados+=qtd;}
-    else{uMeta=medMetaMin;uReal=medRealMin>0?medRealMin:medMetaMin;estim+=qtd;}
-    minMeta+=uMeta*qtd;minReal+=uReal*qtd;
-    const key=hit?hit.codigo:'(estimado)';const o=porMod[key]||(porMod[key]={codigo:key,qtd:0,meta:uMeta,real:uReal,mMeta:0,mReal:0,est:!hit});o.qtd+=qtd;o.mMeta+=uMeta*qtd;o.mReal+=uReal*qtd;o.meta=uMeta;o.real=uReal;
-  });
-  const hMeta=minMeta/60, hReal=minReal/60;
-  // capacidade (editável, persistida)
-  const cfg=_capCfg();
-  const autoMont=(S.colaboradores||[]).filter(c=>c&&(c.setor==='eletrica'||c.setor==='geral')).length;
-  const mont=(cfg.mont!=null&&cfg.mont!==''&&!isNaN(+cfg.mont))?+cfg.mont:autoMont;
-  const horasDia=(cfg.horas!=null&&cfg.horas!==''&&!isNaN(+cfg.horas))?+cfg.horas:getHorasDia();
-  const autoEf=_aprovEle();
-  const efDef=(autoEf!=null&&autoEf>0)?autoEf:80;
-  const ef=(cfg.ef!=null&&cfg.ef!==''&&!isNaN(+cfg.ef)&&+cfg.ef>0)?+cfg.ef:efDef;
-  const fator=Math.min(1,Math.max(0.2,ef/100));
-  const fer=(cfg.fer!=null&&cfg.fer!==''&&!isNaN(+cfg.fer)&&+cfg.fer>=0)?Math.floor(+cfg.fer):0;
-  const lastCur=new Date(ano,cur+1,0).getDate();
-  const ateDef=ano+'-'+String(cur+1).padStart(2,'0')+'-'+String(lastCur).padStart(2,'0');
-  const ateStr=(cfg.ate&&/^\d{4}-\d{2}-\d{2}$/.test(cfg.ate))?cfg.ate:ateDef;
-  let ate=new Date(ateStr+'T12:00:00');if(isNaN(ate))ate=new Date(ano,cur,lastCur,12,0,0);
-  const amanha=new Date(ano,cur,hoje.getDate()+1,12,0,0);
-  const diasBrutos=_bizCount(amanha.getTime(),ate.getTime());
-  const dias=Math.max(0,diasBrutos-fer);
-  const horasBrutas=mont*horasDia*dias;
-  const horasDisp=horasBrutas*fator; // horas líquidas (de chave na mão)
-  const saldoMeta=horasDisp-hMeta, saldoReal=horasDisp-hReal;
-  const fmtH=x=>{const v=Math.round(x*10)/10;return (v%1===0?v.toFixed(0):v.toFixed(1).replace('.',','))+'h';};
-  const qFaltam=(saldo,unitMedio)=>(saldo<0&&unitMedio>0)?Math.ceil((-saldo)*60/unitMedio):0;
-  const uMedMeta=quadros>0?minMeta/quadros:medMetaMin, uMedReal=quadros>0?minReal/quadros:medRealMin;
-  const ateTxt=ate.toLocaleDateString('pt-BR');
-  const inpStyle='width:64px;font-size:13px;padding:5px 7px;border:1px solid #ccc;border-radius:7px;';
-  let h='<div class="card" style="border-left:4px solid #0d9488;">';
-  h+='<h3 style="margin:0 0 2px;">⏱ Capacidade × demanda (horas)</h3>';
-  h+='<div style="font-size:11px;color:#999;margin-bottom:8px;">Horas de montagem elétrica (líquidas). A capacidade já é descontada pela eficiência, pra comparar na mesma base.</div>';
-  h+='<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin:4px 0;">'
-    +'<label style="font-size:12px;color:#666;">Montadores<br><input type="number" min="1" step="1" value="'+mont+'" onchange="_capSet(\'mont\',this.value)" style="'+inpStyle+'"/></label>'
-    +'<label style="font-size:12px;color:#666;">Horas/dia<br><input type="number" min="1" step="0.5" value="'+horasDia+'" onchange="_capSet(\'horas\',this.value)" style="'+inpStyle+'"/></label>'
-    +'<label style="font-size:12px;color:#666;" title="Quanto da hora paga vira montagem (descontando pausas/espera). Padrão = seu aproveitamento medido.">Eficiência %<br><input type="number" min="20" max="100" step="1" value="'+ef+'" onchange="_capSet(\'ef\',this.value)" style="'+inpStyle+'"/></label>'
-    +'<label style="font-size:12px;color:#666;" title="Feriados no período, pra descontar dos dias úteis.">Feriados<br><input type="number" min="0" step="1" value="'+fer+'" onchange="_capSet(\'fer\',this.value)" style="'+inpStyle+'"/></label>'
-    +'<label style="font-size:12px;color:#666;">Até<br><input type="date" value="'+ateStr+'" onchange="_capSet(\'ate\',this.value)" style="font-size:13px;padding:5px 7px;border:1px solid #ccc;border-radius:7px;"/></label>'
-    +'</div>';
-  h+='<div style="font-size:12px;color:#999;margin-bottom:8px;">'+dias+' dias úteis'+(fer?' (já tirei '+fer+' feriado'+(fer>1?'s':'')+')':'')+' · '+mont+' montadores'+(mont!==autoMont?' (auto='+autoMont+')':'')+' · eficiência '+ef+'%'+(autoEf!=null?' (medido '+autoEf+'%)':'')+'</div>';
-  // capacidade disponível
-  const cC=(lbl,val,cor,sub)=>'<div class="card" style="margin:0;"><div style="font-size:12px;color:#888;font-weight:600;">'+lbl+'</div><div style="font-size:24px;font-weight:800;'+(cor?'color:'+cor+';':'')+'">'+val+'</div>'+(sub?'<div style="font-size:11px;color:#999;">'+sub+'</div>':'')+'</div>';
-  h+='<div style="margin-bottom:10px;">'+cC('👷 Horas disponíveis (efetivas)',fmtH(horasDisp),'#0d9488',mont+' × '+String(horasDia).replace('.',',')+'h × '+dias+' dias × '+ef+'% = de '+fmtH(horasBrutas)+' brutas')+'</div>';
-  // dois cenários
-  if(quadros===0){
-    h+='<div style="font-size:13px;color:#15803d;">Nenhum quadro pendente de montagem elétrica no PCP agora.</div>';
-  } else {
-    const bloco=(titulo,desc,hn,saldo,unitMed,corTit)=>{
-      const cobre=unitMed>0?Math.floor(horasDisp*60/unitMed):0;
-      let sub;
-      if(saldo>=0)sub='<strong style="color:#15803d;">Dá, com folga de '+fmtH(saldo)+'</strong> (~'+Math.max(0,cobre-quadros)+' quadros de margem).';
-      else sub='<strong style="color:#b91c1c;">Faltam '+fmtH(-saldo)+'</strong> — dá p/ ~'+cobre+' dos '+quadros+' (ficam ~'+qFaltam(saldo,unitMed)+' de fora).';
-      return '<div class="card" style="margin:0;"><div style="font-size:12px;font-weight:700;color:'+corTit+';">'+titulo+'</div><div style="font-size:11px;color:#aaa;margin-bottom:4px;">'+desc+'</div>'
-        +'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;"><span style="font-size:22px;font-weight:800;">'+fmtH(hn)+'</span><span style="font-size:12px;color:#888;">necessárias · saldo <strong style="color:'+(saldo>=0?'#15803d':'#b91c1c')+';">'+(saldo>=0?'+':'')+fmtH(saldo)+'</strong></span></div>'
-        +'<div style="font-size:12px;color:#555;margin-top:4px;line-height:1.5;">'+sub+'</div></div>';
-    };
-    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">';
-    h+=bloco('🎯 Ritmo-meta','tempo-padrão (cluster rápido)',hMeta,saldoMeta,uMedMeta,'#2563eb');
-    h+=bloco('📊 Ritmo realista','tempo mediano real da produção',hReal,saldoReal,uMedReal,'#b45309');
-    h+='</div>';
-    h+='<div style="font-size:12px;color:#666;line-height:1.5;margin-top:10px;">São <strong>'+quadros+' quadros</strong> a montar ('+casados+' casados com modelo / '+estim+' estimados). No <strong>melhor caso</strong> (ritmo-meta) '+(saldoMeta>=0?'cabe':'faltam '+fmtH(-saldoMeta))+'; no caso <strong>provável</strong> (ritmo real) '+(saldoReal>=0?'ainda cabe, com '+fmtH(saldoReal)+' de folga':'<strong style="color:#b91c1c;">faltam '+fmtH(-saldoReal)+'</strong> — considere estender o prazo, horas extras ou +1 montador')+'.</div>';
-  }
-  // tabela por modelo
-  const linhas=Object.values(porMod).sort((a,b)=>b.mReal-a.mReal).slice(0,14)
-    .map(o=>'<tr'+(o.est?' style="color:#999;"':'')+'><td style="font-weight:700;padding:4px 5px;">'+esc(o.codigo)+'</td><td style="text-align:center;">'+o.qtd+'</td><td style="text-align:center;">'+Math.round(o.meta)+'</td><td style="text-align:center;">'+Math.round(o.real)+'</td><td style="text-align:right;font-weight:700;">'+fmtH(o.mReal/60)+'</td></tr>').join('');
-  if(linhas)h+='<div style="overflow-x:auto;margin-top:12px;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr style="text-align:left;color:#999;border-bottom:2px solid #eee;font-size:11px;"><th style="padding:5px;">MODELO</th><th style="padding:5px;text-align:center;">QUADROS</th><th style="padding:5px;text-align:center;">META (min)</th><th style="padding:5px;text-align:center;">REAL (min)</th><th style="padding:5px;text-align:right;">HORAS (real)</th></tr></thead><tbody>'+linhas+'</tbody></table></div>';
-  if(estim>0)h+='<div style="font-size:11px;color:#aaa;margin-top:8px;">* "(estimado)" = pedidos que não casaram com um modelo cadastrado; usei a mediana (meta '+Math.round(medMetaMin)+' / real '+Math.round(medRealMin)+' min). Quanto mais o código do modelo aparecer na descrição do PCP, mais preciso fica.</div>';
-  h+='</div>';
-  return h;
-}
 
 // ── AGENTE LEAN DO MÊS: dataset completo + prompt + PPTX ──
 // resumo qualitativo da Gestão Diária (GD) do mês: ocorrências, riscos e ações do N2
@@ -5221,9 +4779,8 @@ async function gerarPowerPoint(){
   }
 }
 
-// ══════════ PEDIDOS (planilha × produção) ══════════
+// cache do PCP carregado em versões antigas (a Previsão ainda lê como reserva)
 let _pedidos=null;
-const _MES_NOME=['','Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 function carregarSheetJS(){
   return new Promise((res,rej)=>{
     if(typeof XLSX!=='undefined')return res();
@@ -5232,104 +4789,6 @@ function carregarSheetJS(){
     s.onload=()=>res(); s.onerror=()=>rej(new Error('não foi possível carregar o leitor de planilha (verifique a internet)'));
     document.head.appendChild(s);
   });
-}
-function _pMesDe(v){if(v==null||v==='')return null;if(v instanceof Date)return v.getMonth()+1;const n=parseInt(v);return isNaN(n)?null:(n>=1&&n<=12?n:null);}
-function _pMesData(v){if(!v)return null;const d=(v instanceof Date)?v:new Date(v);return isNaN(d)?null:d.getMonth()+1;}
-function _pAnoData(v){if(!v)return null;const d=(v instanceof Date)?v:new Date(v);return isNaN(d)?null:d.getFullYear();}
-function _tipoProd(v){const s=String(v==null?'':v).trim().toLowerCase();if(!s)return null;if(s.indexOf('recorrente')>=0)return 'recorrente';const m=s.match(/(\d+)\s*ª?\s*produ/);if(m)return parseInt(m[1])<=1?'primeira':'recorrente';return null;}
-function _dataMsDe(v){const d=(v instanceof Date)?v:(v!=null&&v!==''?new Date(v):null);return (d&&!isNaN(d))?d.getTime():null;}
-function _pBucket(s){s=String(s).trim().toUpperCase();if(s==='FATURADO'||s==='EXPEDIÇÃO')return 'pronto';if(s.indexOf('MONTAGEM')>=0||s==='TESTE')return 'producao';if(s==='CANCELADO')return 'cancelado';return 'pendente';}
-function parsePedidos(rows){
-  if(!rows||!rows.length)return[];
-  const header=rows[0].map(h=>String(h==null?'':h).trim().toUpperCase());
-  const idx=n=>header.indexOf(n);
-  const iOP=idx('OP'),iChic=idx('CHICOTES'),iStatus=idx('STATUS'),iMes=idx('MÊS'),iAno=idx('ANO'),iDesc=idx('DESCRIÇÃO'),iPed=idx('PEDIDO'),iEnvio=idx('DATA ENVIO'),iEntrega=idx('DATA ENTREGA');
-  const iProd=header.findIndex(h=>h.indexOf('PRODU')>=0&&h.indexOf('Nº')>=0)>=0?header.findIndex(h=>h.indexOf('PRODU')>=0&&h.indexOf('Nº')>=0):header.findIndex(h=>h.indexOf('PRODU')>=0);
-  const out=[];
-  for(let r=1;r<rows.length;r++){
-    const row=rows[r];if(!row)continue;
-    const op=iOP>=0?row[iOP]:null,chic=iChic>=0?row[iChic]:null,status=iStatus>=0?String(row[iStatus]||'').trim():'';
-    if((op==null||op==='')&&(chic==null||chic==='')&&!status)continue;
-    const dataRef=iEnvio>=0?row[iEnvio]:(iEntrega>=0?row[iEntrega]:null);
-    let mes=_pMesDe(iMes>=0?row[iMes]:null); if(mes==null)mes=_pMesData(dataRef);
-    let ano=(iAno>=0&&row[iAno])?parseInt(row[iAno]):null; if(!ano)ano=_pAnoData(dataRef);
-    const cand=[];[op,chic].forEach(v=>{if(v==null)return;const ms=String(v).match(/\d{4,}/g);if(ms)ms.forEach(n=>{if(cand.indexOf(n)<0)cand.push(n);});});
-    const entrega=_dataMsDe(iEntrega>=0?row[iEntrega]:null);
-    const envio=_dataMsDe(iEnvio>=0?row[iEnvio]:null);
-    const tipoProd=_tipoProd(iProd>=0?row[iProd]:null);
-    out.push({pedido:(iPed>=0&&row[iPed]!=null)?row[iPed]:'',op:op==null?'':op,chicotes:chic==null?'':chic,status,bucket:_pBucket(status),mes,ano,entrega,envio,tipoProd,desc:iDesc>=0?String(row[iDesc]||''):'',cand});
-  }
-  return out;
-}
-async function carregarPlanilhaPedidos(input){
-  const file=input&&input.files&&input.files[0];
-  if(!file)return;
-  const st=document.getElementById('pedStatus');
-  if(st)st.textContent='⏳ Lendo planilha...';
-  try{
-    await carregarSheetJS();
-    const buf=await file.arrayBuffer();
-    let wb=XLSX.read(buf,{type:'array',cellDates:true,sheets:['Pedidos']});
-    let name=wb.SheetNames.indexOf('Pedidos')>=0?'Pedidos':wb.SheetNames[0];
-    if(!wb.Sheets[name]){wb=XLSX.read(buf,{type:'array',cellDates:true});name=wb.SheetNames[0];}
-    const sheet=wb.Sheets[name];
-    if(sheet&&sheet['!ref']){const R=XLSX.utils.decode_range(sheet['!ref']);R.e.r=Math.min(R.e.r,9999);R.e.c=Math.min(R.e.c,40);sheet['!ref']=XLSX.utils.encode_range(R);}
-    const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:null});
-    _pedidos=parsePedidos(rows);
-    try{localStorage.setItem('pedidosCache',JSON.stringify({at:Date.now(),peds:_pedidos}));}catch(e){}
-    if(st)st.textContent='✓ '+_pedidos.length+' pedidos lidos — '+file.name;
-    renderPedidos();
-  }catch(e){ if(st)st.textContent='Erro ao ler a planilha: '+e.message; }
-}
-function opsConcluidasSet(){
-  const set=new Set();
-  (S.apontamentos||[]).forEach(a=>{if(a&&a.etapa==='concluido'&&a.mf&&a.mf.fim&&a.opNum!=null){const n=String(a.opNum).replace(/\D/g,'');if(n)set.add(n);}});
-  return set;
-}
-function renderPedidos(){
-  const div=document.getElementById('pedidos-conteudo');
-  if(!div)return;
-  if(!_pedidos){try{const c=JSON.parse(localStorage.getItem('pedidosCache')||'null');if(c&&c.peds)_pedidos=c.peds;}catch(e){}}
-  if(!_pedidos||!_pedidos.length){div.innerHTML='<p class="empty" style="padding:16px 0;">Suba a planilha de pedidos acima para ver a análise por mês.</p>';return;}
-  const concl=opsConcluidasSet();
-  const prod=p=>p.cand&&p.cand.some(n=>concl.has(n));
-  const grupos={};
-  _pedidos.forEach(p=>{const key=(p.ano||'0000')+'-'+String(p.mes||0).padStart(2,'0');(grupos[key]=grupos[key]||[]).push(p);});
-  const keys=Object.keys(grupos).sort().reverse();
-  const badge=(txt,cor,bg)=>'<span style="display:inline-block;background:'+bg+';color:'+cor+';border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;">'+txt+'</span>';
-  const esc=s=>String(s||'').replace(/</g,'&lt;');
-  const tot=_pedidos.length, totProd=_pedidos.filter(prod).length;
-  let html='<div class="card" style="border-top:3px solid #2563eb;"><div style="font-size:13px;color:#555;">'+tot+' pedidos na planilha · <strong style="color:#15803d;">'+totProd+'</strong> já produzidos no sistema (OP concluída na Montagem Final)</div>'
-    +'<div style="font-size:11px;color:#aaa;margin-top:4px;">"Produzido no sistema" = a OP/chicote do pedido bate com um painel concluído aqui no programa. O status colorido vem da própria planilha.</div></div>';
-  keys.forEach(k=>{
-    const arr=grupos[k];
-    const parts=k.split('-'),ano=parts[0],mes=parseInt(parts[1]);
-    const nome=(_MES_NOME[mes]||'Sem mês')+(ano&&ano!=='0000'?'/'+ano:'');
-    const b={pronto:0,producao:0,pendente:0,cancelado:0};arr.forEach(p=>b[p.bucket]++);
-    const nProd=arr.filter(prod).length;
-    const bcor={pronto:['#15803d','#f0fdf4'],producao:['#b45309','#fffbeb'],pendente:['#3550B4','#eef2ff'],cancelado:['#b91c1c','#fef2f2']};
-    arr.sort((a,b)=>{const ea=(a.entrega==null?Infinity:a.entrega),eb=(b.entrega==null?Infinity:b.entrega);return ea-eb;});
-    const linhas=arr.map(p=>{
-      const bc=bcor[p.bucket]||['#666','#f5f5f5'];const pz=prod(p);
-      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid #f2f2f2;flex-wrap:wrap;">'
-        +'<div style="min-width:0;"><span style="font-size:13px;font-weight:700;">OP '+esc(p.op||'—')+'</span> <span style="font-size:12px;color:#999;">· ped '+esc(p.pedido||'—')+'</span>'
-        +(p.entrega?('<span style="font-size:12px;font-weight:700;margin-left:6px;color:'+((p.entrega<Date.now()&&p.bucket!=='pronto'&&p.bucket!=='cancelado')?'#b91c1c':'#2563eb')+';">📅 '+new Date(p.entrega).toLocaleDateString('pt-BR')+'</span>'):'')
-        +(p.envio?('<span style="font-size:12px;color:#6b7280;margin-left:6px;">🚚 saída '+new Date(p.envio).toLocaleDateString('pt-BR')+'</span>'):'')
-        +(p.tipoProd==='primeira'?'<span style="display:inline-block;margin-left:6px;background:#ede9fe;color:#6d28d9;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;">🆕 1ª produção</span>':(p.tipoProd==='recorrente'?'<span style="display:inline-block;margin-left:6px;background:#f1f5f9;color:#475569;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:600;">🔁 recorrente</span>':''))
-        +'<div style="font-size:11px;color:#aaa;overflow:hidden;text-overflow:ellipsis;max-width:360px;white-space:nowrap;">'+esc((p.desc||'').substring(0,70))+'</div></div>'
-        +'<div style="display:flex;align-items:center;gap:6px;">'+(pz?badge('✓ produzido','#15803d','#dcfce7'):'')+badge(esc(p.status||'—'),bc[0],bc[1])+'</div></div>';
-    }).join('');
-    html+='<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;cursor:pointer;" onclick="this.parentElement.querySelector(&quot;.ped-lista&quot;).classList.toggle(&quot;hide&quot;)">'
-      +'<div style="font-size:17px;font-weight:800;">'+nome+' <span style="font-size:13px;color:#999;font-weight:400;">· '+arr.length+' pedidos ▾</span></div>'
-      +'<div style="display:flex;gap:6px;flex-wrap:wrap;">'
-      +badge('✅ '+b.pronto+' prontos','#15803d','#f0fdf4')
-      +(b.producao?badge('🔧 '+b.producao+' produção','#b45309','#fffbeb'):'')
-      +(b.pendente?badge('⏳ '+b.pendente+' pendentes','#3550B4','#eef2ff'):'')
-      +(b.cancelado?badge('❌ '+b.cancelado+' cancel.','#b91c1c','#fef2f2'):'')
-      +(nProd?badge('✓ '+nProd+' no sistema','#15803d','#dcfce7'):'')
-      +'</div></div><div class="ped-lista hide" style="margin-top:10px;">'+linhas+'</div></div>';
-  });
-  div.innerHTML=html;
 }
 
 function setHorasDia(v){const n=parseFloat(v);if(!n||n<=0||n>24)return;if(!S.expediente)S.expediente={};S.expediente.horasDia=n;save();renderProdutividade();}
@@ -5342,7 +4801,6 @@ function _gdEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</
 function gdDefaultForm(){return {data:gdHoje(),seguranca:'ok',segurancaNota:'',kaizen:'nao',kaizenDetalhe:'',scrap:'nao',scrapDetalhe:'',retrabalho:'nao',retrabalhoDetalhe:'',horasNaoPlanejadas:'',horasNaoPlanejadasDetalhe:'',faltaMaterial:'nao',faltaMaterialDetalhe:'',erroprojeto:'nao',erroprojetoDetalhe:'',errosProjetoTipos:[],erroprojetoModelo:'',metaPaineis:'',paineisMontagem:'',paineisTesteQtd:'',quadrosIncompletos:'',tipoPainel:'facil',paineisFaceis:'',modeloFacil:'',paineisDificeis:'',modeloDificil:'',pedidosEmbalados:'',pedidosParaEmbalar:'nao',paineisReprovados:'nao',paineisReprovadosDetalhe:'',equipePrevista:'',presentes:'',ausentes:[],materialRisco:'nao',materialRiscoDetalhe:'',backlogTeste:'',pedidoRisco:'nao',pedidoRiscoDetalhe:'',firstPassDiario:'',firstPassMensal:'',modelosOps:'',chicotesQtd:'',chicotesModelos:'',chapasQtd:'',caixasQtd:''};}
 function gdHoje(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function gdFmtData(iso){if(!iso)return'—';const p=String(iso).split('-');if(p.length!==3)return iso;return p[2]+'/'+p[1]+'/'+p[0];}
-function gdSemQual(e){if(!e||e.firstPassDiario==='')return'amarelo';const v=Number(e.firstPassDiario);return v>=85?'verde':v>=70?'amarelo':'vermelho';}
 function gdSemPessoas(e){if(!e||!Number(e.equipePrevista))return'amarelo';const abs=1-Number(e.presentes)/Number(e.equipePrevista);return abs<=0.05?'verde':abs<=0.15?'amarelo':'vermelho';}
 
 async function gdLoad(){
@@ -5843,7 +5301,6 @@ async function autoSyncPull(){
     if(changed){
       try{if(currentPage==='previsao')renderPrevisao();}catch(e){}
       try{if(currentPage==='firstpass')renderFpTabs();}catch(e){}
-      try{if(currentPage==='central')renderCentral();}catch(e){}
       try{if(currentPage==='gd'&&typeof renderGD==='function')renderGD();}catch(e){}
     }
   }catch(e){}

@@ -143,7 +143,7 @@ body.telao #btnSairTelao{display:flex;align-items:center;gap:6px;position:fixed;
     <h1>Gerenciamento de Produção</h1>
     <span class="badge-sup">SUPERVISOR</span>
     <span id="autoSyncInfo" style="font-size:11px;color:#5a9;margin-left:6px;white-space:nowrap;cursor:help;"></span>
-    <span style="font-size:9px;color:#888;margin-left:4px;">v133</span>
+    <span style="font-size:9px;color:#888;margin-left:4px;">v134</span>
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
     <span style="font-size:12px;color:#888;">📅</span>
@@ -4701,7 +4701,7 @@ let _gd={entries:[],n2:{},equipe:[],errosCat:[],lembretes:[],metaMes:{},pcp:null
 let _gdForm=null, _gdView='dashboard', _gdEditData=null, _gdLoaded=false, _gdRascunhoAtivo=false;
 
 function _gdEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function gdDefaultForm(){return {data:gdHoje(),seguranca:'ok',segurancaNota:'',kaizen:'nao',kaizenDetalhe:'',scrap:'nao',scrapDetalhe:'',retrabalho:'nao',retrabalhoDetalhe:'',horasNaoPlanejadas:'',horasNaoPlanejadasDetalhe:'',faltaMaterial:'nao',faltaMaterialDetalhe:'',erroprojeto:'nao',erroprojetoDetalhe:'',errosProjetoTipos:[],erroprojetoModelo:'',metaPaineis:'',paineisMontagem:'',paineisTesteQtd:'',quadrosIncompletos:'',tipoPainel:'facil',paineisFaceis:'',modeloFacil:'',paineisDificeis:'',modeloDificil:'',pedidosEmbalados:'',pedidosParaEmbalar:'nao',paineisReprovados:'nao',paineisReprovadosDetalhe:'',equipePrevista:'',presentes:'',ausentes:[],materialRisco:'nao',materialRiscoDetalhe:'',backlogTeste:'',pedidoRisco:'nao',pedidoRiscoDetalhe:'',firstPassDiario:'',firstPassMensal:'',modelosOps:'',chicotesQtd:'',chicotesModelos:'',chapasQtd:'',caixasQtd:''};}
+function gdDefaultForm(){return {data:gdHoje(),seguranca:'ok',segurancaNota:'',kaizen:'nao',kaizenDetalhe:'',scrap:'nao',scrapDetalhe:'',retrabalho:'nao',retrabalhoDetalhe:'',retrabalhoQtd:'',retrabalhoMin:'',horasNaoPlanejadas:'',horasNaoPlanejadasDetalhe:'',faltaMaterial:'nao',faltaMaterialDetalhe:'',erroprojeto:'nao',erroprojetoDetalhe:'',errosProjetoTipos:[],erroprojetoModelo:'',metaPaineis:'',paineisMontagem:'',paineisTesteQtd:'',quadrosIncompletos:'',tipoPainel:'facil',paineisFaceis:'',modeloFacil:'',paineisDificeis:'',modeloDificil:'',pedidosEmbalados:'',pedidosParaEmbalar:'nao',paineisReprovados:'nao',paineisReprovadosDetalhe:'',equipePrevista:'',presentes:'',ausentes:[],materialRisco:'nao',materialRiscoDetalhe:'',backlogTeste:'',pedidoRisco:'nao',pedidoRiscoDetalhe:'',firstPassDiario:'',firstPassMensal:'',modelosOps:'',chicotesQtd:'',chicotesModelos:'',chapasQtd:'',caixasQtd:''};}
 function gdHoje(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function gdFmtData(iso){if(!iso)return'—';const p=String(iso).split('-');if(p.length!==3)return iso;return p[2]+'/'+p[1]+'/'+p[0];}
 function gdSemPessoas(e){if(!e||!Number(e.equipePrevista))return'amarelo';const abs=1-Number(e.presentes)/Number(e.equipePrevista);return abs<=0.05?'verde':abs<=0.15?'amarelo':'vermelho';}
@@ -4891,7 +4891,8 @@ function renderGDRegistrar(cont){
   h+=`<div class="sec-title" style="margin-top:16px;">Ocorrências</div>`;
   h+=_gdTF('kaizen','Tivemos Kaizen?','Qual e em qual setor?');
   h+=_gdTF('scrap','Scrap de material?','Detalhes do scrap...');
-  h+=_gdTF('retrabalho','Retrabalho?','Quais materiais / detalhes?');
+  h+=_gdTF('retrabalho','Retrabalho?','Quais quadros / detalhes?');
+  h+=`<div class="field-row"><div class="field"><label>Quadros com retrabalho (qtd)</label>${inp('retrabalhoQtd',f.retrabalhoQtd,'number','min=0')}</div><div class="field"><label>Tempo de retrabalho (min)</label>${inp('retrabalhoMin',f.retrabalhoMin,'number','min=0')}</div></div>`;
   h+=`<div class="field"><label>Horas não planejadas (nº de horas)</label>${inp('horasNaoPlanejadas',f.horasNaoPlanejadas,'number','min=0 step=0.5 placeholder="Ex: 2.5"')}</div>`;
   h+=`<div class="field"><label>Observações das horas não planejadas</label><textarea id="gd_horasNaoPlanejadasDetalhe" placeholder="O que gerou? (parada, espera, ajuste...)">${_gdEsc(f.horasNaoPlanejadasDetalhe)}</textarea></div>`;
   h+=_gdTF('faltaMaterial','Falta de material?','Quais materiais faltaram?');
@@ -4951,7 +4952,7 @@ function renderGDRegistrar(cont){
 }
 function gdColheForm(){
   const f=Object.assign({},_gdForm);
-  const txt=['data','segurancaNota','horasNaoPlanejadas','horasNaoPlanejadasDetalhe','metaPaineis','paineisMontagem','paineisTesteQtd','quadrosIncompletos','paineisFaceis','modeloFacil','paineisDificeis','modeloDificil','pedidosEmbalados','firstPassDiario','firstPassMensal','backlogTeste','erroprojetoModelo','equipePrevista','presentes','modelosOps','chicotesQtd','chicotesModelos','chapasQtd','caixasQtd'];
+  const txt=['data','retrabalhoQtd','retrabalhoMin','segurancaNota','horasNaoPlanejadas','horasNaoPlanejadasDetalhe','metaPaineis','paineisMontagem','paineisTesteQtd','quadrosIncompletos','paineisFaceis','modeloFacil','paineisDificeis','modeloDificil','pedidosEmbalados','firstPassDiario','firstPassMensal','backlogTeste','erroprojetoModelo','equipePrevista','presentes','modelosOps','chicotesQtd','chicotesModelos','chapasQtd','caixasQtd'];
   txt.forEach(k=>{const el=document.getElementById('gd_'+k);if(el)f[k]=el.value;});
   ['kaizen','scrap','retrabalho','faltaMaterial','materialRisco','paineisReprovados','pedidoRisco','erroprojeto'].forEach(k=>{const el=document.getElementById('gd_'+k+'Detalhe');if(el)f[k+'Detalhe']=el.value;});
   const segN=document.getElementById('gd_segurancaNota');if(segN)f.segurancaNota=segN.value;
@@ -4988,7 +4989,20 @@ function gdPuxarDados(){
   _gdForm.paineisTesteQtd=String(prontosTeste);
   _gdForm.quadrosIncompletos=String(incompletos);
   const SET_LBL={mecanica:'Mecânica',chapa:'Chapa',cabos:'Prep. cabos',eletrica:'Elétrica'};
-  if(retrabApts.length){_gdForm.retrabalho='sim';const setores=[];retrabApts.forEach(a=>a.retrabalho.setores.forEach(s=>{if(setores.indexOf(s)<0)setores.push(s);}));_gdForm.retrabalhoDetalhe=retrabApts.length+' retrabalho(s) no dia: '+setores.map(s=>SET_LBL[s]||s).join(', ');}
+  // retrabalho de incompletos com tempo medido no dia (finalizado no dia ou em andamento iniciado no dia)
+  const incRetrab=apts.filter(a=>{const r=a.incompleto&&a.incompleto.retrabalho;if(!r||!r.inicio)return false;return r.fim?noDia(r.fim):noDia(r.inicio);});
+  const _nomeC=id=>{const c=(S.colaboradores||[]).find(x=>x&&x.id===id);return c?c.nome:'—';};
+  const _codM=a=>{const m=(S.modelos||[]).find(x=>x&&x.id===a.modeloId);return m?m.codigo:(a.modeloLabel||'—');};
+  const linhasR=[];let minR=0;
+  incRetrab.forEach(a=>{const mi=_minRetrabInc(a);minR+=mi;const r=a.incompleto.retrabalho;
+    linhasR.push('• OP '+(a.opNum||'—')+' '+_codM(a)+' ('+_nomeC(a.colabId)+') — faltava: '+((a.incompleto.obs||'—').trim())+' — '+_fmtMin(mi)+(r.fim?'':' (em andamento)'));});
+  retrabApts.forEach(a=>{linhasR.push('• OP '+(a.opNum||'—')+' '+_codM(a)+' ('+_nomeC(a.colabId)+') — retrabalho apontado: '+a.retrabalho.setores.map(s=>SET_LBL[s]||s).join(', ')+((a.retrabalho.obs||'').trim()?' — '+a.retrabalho.obs.trim():'')+' — sem tempo medido');});
+  if(linhasR.length){
+    _gdForm.retrabalho='sim';
+    _gdForm.retrabalhoQtd=String(linhasR.length);
+    _gdForm.retrabalhoMin=String(minR);
+    _gdForm.retrabalhoDetalhe=linhasR.length+' quadro(s) com retrabalho · '+_fmtMin(minR)+' medidos\n'+linhasR.join('\n');
+  }
   if(faltaApts.length){_gdForm.faltaMaterial='sim';const obs=faltaApts.map(a=>(a.obsItensFaltando||'').trim()).filter(Boolean);_gdForm.faltaMaterialDetalhe=obs.length?obs.join(' | '):faltaApts.length+' painel(is) com item faltando';}
   const feitas=apts.filter(a=>a.setor==='eletrica'&&a.fim&&noDia(a.fim));
   const porModelo={};const ops=[];
@@ -4997,7 +5011,7 @@ function gdPuxarDados(){
   _gdForm.modelosOps=(modStr?'Modelos: '+modStr:'')+(ops.length?((modStr?'\n':'')+'OPs: '+ops.join(', ')):'');
   renderGDRegistrar(document.getElementById('gd-conteudo'));
   gdSalvarRascunho();
-  toast('Dados do dia: '+eletFeita+' elétrica · '+prontosTeste+' prontos · '+incompletos+' incompletos em aberto');
+  toast('Dados do dia: '+eletFeita+' elétrica · '+prontosTeste+' prontos · '+incompletos+' incompletos em aberto'+(linhasR.length?' · '+linhasR.length+' retrabalho(s) '+_fmtMin(minR):''));
 }
 function gdDescartarRascunho(){gdLimparRascunho();_gdForm=null;_gdEditData=null;_gdRascunhoAtivo=false;renderGD();}
 function gdSalvarRegistro(){
@@ -5026,7 +5040,7 @@ function renderGDHistorico(cont){
     if(e.seguranca==='acidente')oc+=badge('bad','🚨 Acid.');
     if(e.kaizen==='sim')oc+=badge('ok','Kaizen');
     if(e.scrap==='sim')oc+=badge('warn','Scrap');
-    if(e.retrabalho==='sim')oc+=badge('bad','Retrab.');
+    if(e.retrabalho==='sim')oc+=badge('bad','Retrab.'+(Number(e.retrabalhoMin)?' '+_fmtMin(Number(e.retrabalhoMin)):''));
     if(e.paineisReprovados==='sim')oc+=badge('bad','Reprov.');
     if(e.erroprojeto==='sim')oc+=badge('bad','Projeto');
     if(e.seguranca==='observacao')oc+=badge('warn','Seg.');
@@ -5241,6 +5255,7 @@ function renderGDDashboard(cont){
     +kpi('Média 7 dias',fpAvg!=null?fpAvg+'%':null,fpc(fpAvg))
     +kpi('Painéis montagem',last&&last.paineisMontagem?last.paineisMontagem:null)
     +kpi('Entregues teste',last&&last.paineisTesteQtd?last.paineisTesteQtd:null)
+    +kpi('Retrabalho do dia',last&&last.retrabalho==='sim'?((Number(last.retrabalhoQtd)||0)+' · '+_fmtMin(Number(last.retrabalhoMin)||0)):(last?'0':null),last&&last.retrabalho==='sim'?'danger':'')
     +kpi('Total mês',totalMes||null)+'</div>';
   if(entries.length)h+='<button class="submit-btn" style="background:#7c3aed;margin-bottom:18px;" onclick="gdNavView(\'assistente\')">✦ Análise Lean com IA</button>';
   if(entries.length)h+='<div class="sec-title" style="margin-top:4px;">Produção — últimos 7 dias</div><div style="display:flex;gap:16px;font-size:12px;color:#666;margin-bottom:6px;"><span>🟦 Montagem</span><span>🟩 Teste</span></div><div style="position:relative;height:220px;"><canvas id="gdDashChart"></canvas></div>';
@@ -5251,8 +5266,9 @@ function renderGDDashboard(cont){
     h+=lins.map(([k,dk,label,type])=>{
       const val=last[k],detail=last[dk];const isSeg=type==='seg';const isBad=isSeg?val!=='ok':val==='sim';const isAcid=isSeg&&val==='acidente';
       const badgeCls=isAcid?'bad':isBad?(isSeg?'warn':'bad'):'ok';
-      const txt=isSeg?(val==='ok'?'Tudo OK':val==='acidente'?'🚨 Acidente':'Observação'):(val==='sim'?'Sim':'Não');
-      return '<div class="toggle-row"><span class="toggle-label">'+label+'</span><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><span class="badge '+badgeCls+'">'+txt+'</span>'+(detail?'<span style="font-size:11px;color:#666;text-align:right;max-width:220px;">'+_gdEsc(detail)+'</span>':'')+'</div></div>';
+      let txt=isSeg?(val==='ok'?'Tudo OK':val==='acidente'?'🚨 Acidente':'Observação'):(val==='sim'?'Sim':'Não');
+      if(k==='retrabalho'&&val==='sim'){const q=Number(last.retrabalhoQtd)||0,mi=Number(last.retrabalhoMin)||0;if(q)txt+=' · '+q+' quadro'+(q>1?'s':'');if(mi)txt+=' · ⏱ '+_fmtMin(mi);}
+      return '<div class="toggle-row"><span class="toggle-label">'+label+'</span><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><span class="badge '+badgeCls+'">'+txt+'</span>'+(detail?'<span style="font-size:11px;color:#666;text-align:right;max-width:340px;white-space:pre-line;">'+_gdEsc(detail)+'</span>':'')+'</div></div>';
     }).join('');
     h+='</div>';
   } else {
@@ -5310,6 +5326,7 @@ function renderGDMensal(cont){
     +statBox('Acidentes',count(e=>e.seguranca==='acidente'),count(e=>e.seguranca==='acidente')?'bad':'')
     +statBox('Scrap',count(e=>e.scrap==='sim'),count(e=>e.scrap==='sim')?'bad':'')
     +statBox('Retrabalho',count(e=>e.retrabalho==='sim'),count(e=>e.retrabalho==='sim')?'bad':'')
+    +(function(){const mi=me.reduce((s,e)=>s+(Number(e.retrabalhoMin)||0),0);return statBox('Tempo retrab.',mi?_fmtMin(mi):'0',mi?'bad':'');})()
     +statBox('Falta mat.',count(e=>e.faltaMaterial==='sim'),count(e=>e.faltaMaterial==='sim')?'bad':'')
     +statBox('Erro proj.',count(e=>e.erroprojeto==='sim'),count(e=>e.erroprojeto==='sim')?'bad':'')
     +statBox('Reprovados',count(e=>e.paineisReprovados==='sim'),count(e=>e.paineisReprovados==='sim')?'bad':'')

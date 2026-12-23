@@ -131,6 +131,11 @@ textarea{resize:vertical;}
 .obs-section h5{font-size:12px;font-weight:700;color:#888;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;}
 .obs-item{background:#f8f8f6;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;}
 .obs-item .obs-hora{font-size:11px;color:#aaa;margin-bottom:2px;}
+.obsq{margin:10px 0;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;}
+.obsq h5{font-size:12px;font-weight:700;color:#92400e;margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px;}
+.obsq-it{background:#fff;border-radius:8px;padding:7px 10px;margin-bottom:6px;font-size:13px;color:#1a1a1a;border-left:3px solid #f59e0b;}
+.obsq-it.bad{border-left-color:#dc2626;}
+.obsq-meta{font-size:11px;color:#999;margin-bottom:2px;}
 .obs-input-row{display:flex;gap:8px;}
 .obs-input-row textarea{min-height:50px;font-size:13px;}
 .btn-obs{padding:8px 14px;border-radius:8px;background:#1a1a1a;color:#fff;font-size:13px;font-weight:600;border:none;cursor:pointer;white-space:nowrap;align-self:flex-end;}
@@ -155,7 +160,7 @@ textarea{resize:vertical;}
   <div style="display:flex;align-items:center;gap:10px;">
     <h1>Apontamento</h1>
     <span class="badge-col">COLABORADOR</span>
-    <span style="font-size:9px;color:#666;margin-left:4px;">v96</span>
+    <span style="font-size:9px;color:#666;margin-left:4px;">v97</span>
   </div>
   <div style="display:flex;align-items:center;gap:10px;">
     <div class="sync-info"><span class="dot" id="dot"></span><span id="syncTxt">conectando...</span></div>
@@ -711,6 +716,8 @@ function renderFilaEletrica(){
     btn.textContent='⚡ Iniciar Montagem Elétrica';
     btn.addEventListener('click',function(){iniciarEletrica(a.opNum,a.modeloId,a.modeloLabel||'',a.id);});
     card.appendChild(header);
+    const obsH=renderObsQuadro(a,true,'Observações da chapa');
+    if(obsH){const ob=document.createElement('div');ob.innerHTML=obsH;card.appendChild(ob);}
     card.appendChild(btn);
     divFila.appendChild(card);
   });
@@ -860,7 +867,7 @@ function renderQuadro(apt){
       ${renderProgressBar(apt)}
       ${apt.itensFaltando?`<div class="itens-falt">⚠ Itens faltando: ${apt.obsItensFaltando}</div>`:''}
       ${outrosHtml}
-      ${renderObsLista(apt)}${renderObsInput(apt.id)}
+      ${renderObsQuadro(apt,false,'Observações das etapas anteriores')}${renderObsLista(apt)}${renderObsInput(apt.id)}
       ${renderRetrabCard(apt.id)}
       <button class="btn-resume" onclick="retomar(${apt.id})">▶ Retomar produção</button>
     </div>`;
@@ -876,7 +883,7 @@ function renderQuadro(apt){
     ${renderProgressBar(apt)}
     ${apt.itensFaltando?`<div class="itens-falt">⚠ Itens faltando: ${apt.obsItensFaltando}</div>`:''}
     ${outrosHtml}
-    ${renderObsLista(apt)}${renderObsInput(apt.id)}
+    ${renderObsQuadro(apt,false,'Observações das etapas anteriores')}${renderObsLista(apt)}${renderObsInput(apt.id)}
     ${renderRetrabCard(apt.id)}
     <div class="acoes-grid">
       <button class="btn-pause" onclick="abrirSeletorPausa(${apt.id})">⏸ Pausar</button>
@@ -887,6 +894,36 @@ function renderQuadro(apt){
   </div>`;
 }
 
+// ── Observações do quadro em TODAS as etapas (chapa, elétrica, incompleto) ──
+function obsDoQuadro(apt,incluirAtual){
+  if(!apt)return[];
+  const norm=s=>String(s||'').trim().toLowerCase();
+  const op=norm(apt.opNum);
+  const apts=op?S.apontamentos.filter(a=>a&&norm(a.opNum)===op):[apt];
+  const SETL={chapa:'🔧 Chapa',eletrica:'⚡ Elétrica',geral:'Montagem'};
+  const itens=[];
+  apts.forEach(a=>{
+    if(!incluirAtual&&a.id===apt.id)return;
+    const c=S.colaboradores.find(x=>x&&x.id===a.colabId);
+    const base={etapa:SETL[a.setor]||'Montagem',nome:c?c.nome:'—'};
+    const add=(hora,tipo,texto,bad)=>{texto=String(texto||'').trim();if(texto)itens.push(Object.assign({hora:hora||a.fim||a.inicio,tipo,texto,bad:!!bad},base));};
+    (a.observacoes||[]).forEach(o=>o&&add(o.hora,'Observação',o.texto));
+    if(a.itensFaltando)add(a.inicio,'Itens faltando',a.obsItensFaltando||'(sem detalhe)',true);
+    if(a.erros&&a.erros.length)add(a.fim,'Erro na montagem',a.erros.join(', ')+(a.obsErro?' — '+a.obsErro:''),true);
+    else if(a.obsErro)add(a.fim,'Erro na montagem',a.obsErro,true);
+    if(a.erroProjeto||a.obsErroProjeto)add(a.fim,'Erro de projeto',a.obsErroProjeto||'(sem detalhe)',true);
+    if(a.retrabalho&&(a.retrabalho.obs||(a.retrabalho.setores||[]).length))add(a.fim,'Retrabalho',((a.retrabalho.setores||[]).join(', ')+(a.retrabalho.obs?' — '+a.retrabalho.obs:'')).replace(/^ — /,''),true);
+    if(a.incompleto&&a.incompleto.obs)add(a.incompleto.em||a.fim,'Incompleto — falta',a.incompleto.obs,true);
+  });
+  itens.sort((x,y)=>new Date(x.hora||0)-new Date(y.hora||0));
+  return itens;
+}
+function renderObsQuadro(apt,incluirAtual,titulo){
+  const itens=obsDoQuadro(apt,incluirAtual);
+  if(!itens.length)return'';
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  return `<div class="obsq"><h5>📋 ${titulo||'Observações do quadro'} (${itens.length})</h5>${itens.map(o=>`<div class="obsq-it${o.bad?' bad':''}"><div class="obsq-meta">${o.etapa} · ${esc(o.nome)} · ${fmtD(o.hora)} ${fmtH(o.hora)} · <strong>${o.tipo}</strong></div>${esc(o.texto)}</div>`).join('')}</div>`;
+}
 function renderObsLista(apt){
   const obs=apt.observacoes||[];
   if(!obs.length)return'';
@@ -1384,6 +1421,7 @@ function renderFinPanel(aptId){
       ${_incompleto===true?`<label>O que está faltando? <span style="color:#A32D2D">*</span></label><textarea id="obsIncompleto-${aptId}" rows="2" placeholder="Ex: falta disjuntor 32A, borne, etiqueta...">${_obsIncompleto}</textarea>`:''}
     </div>`;
   c.innerHTML=`<div class="fin-panel">
+    ${renderObsQuadro(_apt,true,'Confira as observações do quadro')}
     ${_temPrev?`<div style="background:${_bgT};border-radius:9px;padding:10px 14px;margin-bottom:14px;"><div style="font-size:14px;font-weight:700;color:${_corT};">⏱ Tempo: ${_liq}min</div><div style="font-size:12px;color:${_corT};margin-top:3px;">Previsto: ${_temPrev}min ${_acima?'· Excedeu em '+(_liq-_temPrev)+'min':'· Dentro do previsto'}</div></div>`:''}
     ${_blocoInc}
     <h4>Como foi a montagem?</h4>
@@ -1558,6 +1596,7 @@ function renderIncompleto(a){
     <div style="font-size:13px;font-weight:600;margin-bottom:6px;">${esc(m?m.codigo:(a.modeloLabel||'—'))}</div>
     <div style="font-size:13px;color:#9a3412;background:#fff;border:1px solid #fed7aa;border-radius:8px;padding:8px 10px;margin-bottom:8px;"><strong>Falta:</strong> ${esc(inc.obs||'—')}</div>
     <div style="font-size:11px;color:#888;margin-bottom:10px;">Incompleto desde ${fmtD(desde)} ${fmtH(desde)}</div>
+    ${renderObsQuadro(a,true,'Observações do quadro')}
     ${emRetrab?`<div class="timer-box" style="background:#ffedd5;">
         <div><div class="timer-txt rtmr" data-id="${a.id}" style="color:#c2410c;">${_fmtMinCurto(minRetrabIncompleto(a))}</div><div class="timer-liq">Tempo de retrabalho (separado)</div></div>
         <div style="font-size:11px;color:#888;">Início: ${fmtH(r.inicio)}</div>
